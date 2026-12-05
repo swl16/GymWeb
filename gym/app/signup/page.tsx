@@ -1,5 +1,6 @@
-import GymApplication from '@/features/app/GymApplication';
-/** SIGNUP ROUTE: the signup UI itself is features/auth/SignupPage.tsx. */
-export default function SignupRoute() {
-  return <GymApplication initialModal="register" />;
+import GymApplication from "@/features/app/GymApplication";
+export const metadata = { title: "PULSE | Create account" };
+/** Dedicated page entry; feature UI and shared layout remain in separate files. */
+export default function Page() {
+  return <GymApplication />;
 }

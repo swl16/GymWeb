@@ -9,19 +9,36 @@ import { requestJson } from "@/lib/api/request";
 import { localInput } from "@/lib/domain/format";
 import { emptyData, type GymData, type Profile } from "@/lib/domain/models";
 import { klNow } from "@/lib/validation.mjs";
-import { useEffect, useState } from "react";
-const uid = () => crypto.randomUUID();
-export default function useGymController(
-  initialModal?: "login" | "register" | "staff-login" | "admin-login",
-) {
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  allowedFor,
+  formUrl,
+  popupTypes,
+  resolveRoute,
+  routeValues,
+  safeNext,
+  screens,
+} from "@/lib/navigation/routes.mjs";
+export default function useGymController() {
+  const router = useRouter(),
+    pathname = usePathname(),
+    query = useSearchParams();
+  const pageRoute = resolveRoute(pathname);
+  const routeKey = pathname + "?" + query.toString();
+  const view = pageRoute.parent || "overview";
+  const [authReady, setAuthReady] = useState(false);
+  const [preparedRoute, setPreparedRoute] = useState("");
+  const [missingRecord, setMissingRecord] = useState(false);
+  const pendingPage = useRef<{ url: string; values: any } | null>(null);
+  const previousRoute = useRef(routeKey);
+  const preparedKey = useRef("");
+  const liveSession = useRef<any>(null);
   const [data, setData] = useState<GymData>(emptyData()),
     [user, setUser] = useState<Profile | null>(null),
     [session, setSession] = useState<any>(null),
-    [view, setView] = useState("overview"),
     [mobile, setMobile] = useState(false),
-    [modal, setModal] = useState<any>(
-      initialModal ? { type: initialModal } : null,
-    ),
+    [modal, setDialog] = useState<any>(null),
     [values, setValues] = useState<any>({}),
     [errors, setErrors] = useState<any>({}),
     [toast, setToast] = useState(""),
@@ -32,26 +49,69 @@ export default function useGymController(
   const { theme, setTheme, accent, setAccent, collapsed, toggleSidebar } =
     useAppearance();
   useEffect(() => {
-    if (sb) {
-      sb.auth.getSession().then(({ data: { session: s } }) => {
-        if (s) {
-          setSession(s);
-          load(s);
-        }
+    let active = true;
+    sb.auth
+      .getSession()
+      .then(async ({ data: { session: current } }) => {
+        if (!active) return;
+        liveSession.current = current;
+        setSession(current);
+        if (current) await load(current);
+        if (active) setAuthReady(true);
+      })
+      .catch(() => {
+        if (active) setAuthReady(true);
       });
-      const {
-        data: { subscription },
-      } = sb!.auth.onAuthStateChange((_e, s) => {
-        setSession(s);
-        if (_e === "PASSWORD_RECOVERY") setModal({ type: "password-reset" });
-        if (!s) {
-          setUser(null);
-          setData(emptyData());
-        }
-      });
-      return () => subscription.unsubscribe();
-    }
+    const {
+      data: { subscription },
+    } = sb.auth.onAuthStateChange((event, current) => {
+      liveSession.current = current;
+      setSession(current);
+      if (event === "PASSWORD_RECOVERY") router.replace("/reset-password");
+      if (!current) {
+        setUser(null);
+        setData(emptyData());
+        setValues({});
+        setErrors({});
+        setDialog(null);
+        pendingPage.current = null;
+      }
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
+  // Restore page state after refresh, and never overwrite a dirty form on data reload.
+  useEffect(() => {
+    if (previousRoute.current !== routeKey) {
+      setDialog(null);
+      setErrors({});
+      setMobile(false);
+      setSearch("");
+      previousRoute.current = routeKey;
+      preparedKey.current = "";
+    }
+    if (pageRoute.protected && (!authReady || !user)) return;
+    const key = routeKey + ":" + (user?.id || "guest");
+    if (preparedKey.current === key) return;
+    preparedKey.current = key;
+    const restored = routeValues(pageRoute.type, query, data, user);
+    const pending = pendingPage.current;
+    const nextValues =
+      pending?.url === pathname + (query.size ? "?" + query.toString() : "")
+        ? { ...restored.values, ...pending.values }
+        : restored.values;
+    pendingPage.current = null;
+    setValues(prepareValues(pageRoute.type, nextValues));
+    setMissingRecord(restored.missing);
+    setErrors({});
+    setPreparedRoute(key);
+  }, [routeKey, user, data, authReady]);
+  useEffect(() => {
+    if (authReady && pageRoute.protected && !user)
+      requireSignIn(pathname + (query.size ? "?" + query.toString() : ""));
+  }, [routeKey, authReady, user]);
   useEffect(() => {
     if (toast) {
       const t = setTimeout(() => setToast(""), 6000);
@@ -63,45 +123,109 @@ export default function useGymController(
         headers: { Authorization: "Bearer " + s.access_token },
       }),
       d = await r.json();
+    if (liveSession.current?.user?.id !== s.user.id) return;
     if (!r.ok) {
       setToast(d.error);
+      setUser(null);
+      setData(emptyData());
+      setValues({});
       return;
     }
     setData(d);
     setUser(d.profiles.find((p: any) => p.id === s.user.id));
     if (new URLSearchParams(window.location.search).has("checkout")) {
-      setView("payments");
+      router.replace(screens.payments);
       notify(
         "Returned from secure checkout. Payment status is confirmed by the provider.",
       );
-      window.history.replaceState({}, "", window.location.pathname);
     }
   }
   function notify(s: string) {
     setToast(s);
   }
-  function open(type: string, p: any = {}) {
+  function prepareValues(type: string, p: any = {}) {
+    return type === "class"
+      ? {
+          status: "Active",
+          fee: 0,
+          capacity: 16,
+          ...p,
+          room: roomNumber(p.room_id ?? p.room)?.toString() ?? "",
+          ...(p.starts_at
+            ? {
+                starts_at: localInput(p.starts_at),
+                ends_at: localInput(p.ends_at),
+              }
+            : {}),
+        }
+      : type === "fitness"
+        ? { duration: 0, ...p }
+        : p;
+  }
+  function requireSignIn(next = screens.overview) {
     setErrors({});
-    setValues(
-      type === "class"
-        ? {
-            status: "Active",
-            fee: 0,
-            capacity: 16,
-            ...p,
-            room: roomNumber(p.room_id ?? p.room)?.toString() ?? "",
-            ...(p.starts_at
-              ? {
-                  starts_at: localInput(p.starts_at),
-                  ends_at: localInput(p.ends_at),
-                }
-              : {}),
-          }
-        : type === "fitness"
-          ? { duration: 0, ...p }
-          : p,
-    );
-    setModal({ type });
+    setDialog({ type: "sign-in-required", next: safeNext(next) });
+  }
+  function open(type: string, p: any = {}) {
+    const url = formUrl(type, p);
+    const target = url ? resolveRoute(url.split("?")[0]) : null;
+    if (
+      !user &&
+      (target?.protected ||
+        (popupTypes.has(type) && type !== "sign-in-required"))
+    ) {
+      requireSignIn(
+        url || screens[view as keyof typeof screens] || screens.overview,
+      );
+      return;
+    }
+    if (user && !allowedFor(type, user.role)) {
+      notify("You do not have access to this page.");
+      return;
+    }
+    setErrors({});
+    if (url) {
+      setDialog(null);
+      pendingPage.current = { url, values: p };
+      const next = p.next || query.get("next");
+      const destination =
+        ["login", "staff-login", "register"].includes(type) && next
+          ? url + "?next=" + encodeURIComponent(safeNext(next))
+          : url;
+      router.push(destination);
+      return;
+    }
+    if (popupTypes.has(type)) {
+      setValues(prepareValues(type, p));
+      setDialog({ type });
+    }
+  }
+  // Existing forms share this close handler; pages return to their owning module.
+  function setModal(next: any) {
+    if (next) {
+      if (next.type === "receipt") {
+        open("receipt", { id: next.payment.id });
+        return;
+      }
+      setDialog(next);
+      return;
+    }
+    if (modal) {
+      setDialog(null);
+      return;
+    }
+    if (pageRoute.form)
+      router.push(
+        pageRoute.parent
+          ? screens[pageRoute.parent as keyof typeof screens]
+          : "/",
+      );
+  }
+  function completeSignIn() {
+    setValues({});
+    setErrors({});
+    setDialog(null);
+    router.replace(safeNext(query.get("next")));
   }
   async function act(
     action: string,
@@ -109,7 +233,7 @@ export default function useGymController(
     message = "Saved successfully.",
   ) {
     if (!user) {
-      notify("Please sign in.");
+      requireSignIn();
       return false;
     }
     setBusy(true);
@@ -160,7 +284,7 @@ export default function useGymController(
   }
   async function purchase(action: string, payload: any) {
     if (!user) {
-      open("login");
+      requireSignIn(screens.classes);
       return;
     }
     open("purchase-review", { action, payload });
@@ -199,24 +323,26 @@ export default function useGymController(
     window.location.assign(result.url);
   }
   const submit = createSubmitHandler({
-    modal,
+    modal: pageRoute.form ? { type: pageRoute.type } : modal,
     values,
     user,
     data,
     setErrors,
     setValues,
     setBusy,
-    setData,
-    setUser,
     setSession,
     setModal,
-    setView,
+    completeSignIn,
     notify,
     load,
     act,
   });
   function confirm(action: string, p: any, title: string, detail: string) {
-    setModal({ type: "confirm", action, p, title, detail });
+    if (!user) {
+      requireSignIn();
+      return;
+    }
+    setDialog({ type: "confirm", action, p, title, detail });
     setErrors({});
   }
   const {
@@ -241,10 +367,23 @@ export default function useGymController(
     title,
   } = selectWorkspace(data, user);
   function navigate(v: string) {
-    setView(v);
-    setSearch("");
-    setMobile(false);
-    setErrors({});
+    const path = screens[v as keyof typeof screens];
+    if (!path) return;
+    if (v === "overview" && !user) {
+      setDialog(null);
+      router.push("/");
+      return;
+    }
+    if (!user) {
+      requireSignIn(path);
+      return;
+    }
+    if (!allowedFor(v, user.role)) {
+      notify("You do not have access to this page.");
+      return;
+    }
+    setDialog(null);
+    router.push(path);
   }
   async function exportReport() {
     try {
@@ -289,7 +428,12 @@ export default function useGymController(
     setUser,
     session,
     view,
-    setView,
+    setView: navigate,
+    pageRoute,
+    authReady,
+    routeReady: preparedRoute === routeKey + ":" + (user?.id || "guest"),
+    missingRecord,
+    requireSignIn,
     theme,
     setTheme,
     accent,

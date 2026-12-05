@@ -1,0 +1,100 @@
+/* LOGIN / SIGNUP: full-screen page flow, with no sidebar or floating form card. */
+.auth-page {
+  width: 100%;
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--panel);
+}
+.auth-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px clamp(24px, 6vw, 96px);
+  border-bottom: 1px solid var(--line);
+}
+.auth-page-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.auth-page-brand svg {
+  color: var(--accent);
+}
+.auth-page-brand small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+}
+.auth-page-home {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+.auth-page-content {
+  width: 100%;
+  padding: clamp(32px, 5vw, 64px) clamp(24px, 6vw, 96px) 48px;
+}
+.auth-page .feature-page {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.auth-page .feature-page h2 {
+  font-size: clamp(28px, 3vw, 40px);
+}
+.auth-page .feature-page p {
+  font-size: 16px;
+}
+.auth-page .eyebrow {
+  font-size: 12px;
+}
+.auth-page .form-grid {
+  gap: 24px;
+}
+.auth-page .form-grid > label,
+.auth-page .stacked-field {
+  font-size: 14px;
+}
+.auth-page input,
+.auth-page select,
+.auth-page textarea {
+  font-size: 16px;
+  min-height: 48px;
+}
+.auth-page .form-grid small {
+  font-size: 13px;
+}
+.auth-page .primary,
+.auth-page .secondary,
+.auth-page .text-button,
+.auth-page .staff-access-actions button {
+  font-size: 14px;
+}
+.auth-page .modal-actions {
+  margin-top: 32px;
+}
+.auth-page .staff-access-actions {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  margin-top: 32px;
+}
+@media (max-width: 600px) {
+  .auth-page-header {
+    padding: 20px 24px;
+  }
+  .auth-page-brand {
+    font-size: 22px;
+  }
+  .auth-page-home {
+    font-size: 13px;
+  }
+}

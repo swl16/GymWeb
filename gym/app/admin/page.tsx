@@ -1,6 +1,5 @@
-import StaffAdminPortal from '@/features/admin/StaffAdminPortal';
-export const metadata = { title: 'PULSE | Staff administration' };
-/** Dedicated staff administration route, independent of the member/staff dashboard shell. */
+import { redirect } from "next/navigation";
+/** Compatibility entry for existing bookmarks. */
 export default function Page() {
-  return <StaffAdminPortal />;
+  redirect("/admin/login");
 }

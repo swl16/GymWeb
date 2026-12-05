@@ -1,14 +1,15 @@
-'use client';
-import Button from '@/components/ui/Button';
-import { useGym } from '@/features/app/GymProvider';
-import { useEffect, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+"use client";
+import Button from "@/components/ui/Button";
+import Link from "next/link";
+import { useGym } from "@/features/app/GymProvider";
+import { useEffect, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
 /** PUBLIC LANDING PAGE UI: gym imagery and sign-in/sign-up calls to action. */
 export default function LandingPage() {
   const { open } = useGym();
   const [ready, setReady] = useState<boolean | null>(null);
   useEffect(() => {
-    fetch('/api/system')
+    fetch("/api/system")
       .then((r) => r.json())
       .then((s) => setReady(s.ready))
       .catch(() => setReady(false));
@@ -19,8 +20,8 @@ export default function LandingPage() {
         <section className="panel mb">
           <h2>Setup in progress</h2>
           <p>
-            An administrator needs to finish connecting secure account services before
-            registration and sign-in are available.
+            An administrator needs to finish connecting secure account services
+            before registration and sign-in are available.
           </p>
         </section>
       )}
@@ -40,14 +41,14 @@ export default function LandingPage() {
           <Button
             className="primary"
             disabled={ready !== true}
-            onClick={() => open('register')}
+            onClick={() => open("register")}
           >
             Join PULSE
             <ArrowUpRight size={17} />
           </Button>
-          <Button className="hero-link" onClick={() => open('login')}>
+          <Link className="hero-link" href="/login">
             Already a member? Sign in
-          </Button>
+          </Link>
         </div>
       </section>
       <div className="section-title">

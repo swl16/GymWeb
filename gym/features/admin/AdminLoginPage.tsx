@@ -35,7 +35,10 @@ export default function AdminLoginPage() {
     }
   }
   return (
-    <form onSubmit={submit}>
+    <form
+      className="admin-login-page auth-form-panel login-fields"
+      onSubmit={submit}
+    >
       <div className="eyebrow">PULSE / ADMINISTRATOR</div>
       <h2>Admin sign in.</h2>
       <p>Sign in to register staff and manage existing staff accounts.</p>

@@ -1,8 +1,7 @@
-
-'use client';
-import Button from '@/components/ui/Button';
-import { useGym } from '@/features/app/GymProvider';
-import { Activity, ChevronDown, Dumbbell, Menu, Settings } from 'lucide-react';
+"use client";
+import Button from "@/components/ui/Button";
+import { useGym } from "@/features/app/GymProvider";
+import { Activity, ChevronDown, Dumbbell, Menu, Settings } from "lucide-react";
 /** SIDEBAR LAYOUT: role navigation, collapse control and profile access. */
 export default function Sidebar() {
   const {
@@ -21,14 +20,14 @@ export default function Sidebar() {
     navigate,
   } = useGym();
   return (
-    <aside className={'sidebar ' + (mobile ? 'show' : '')}>
+    <aside className={"sidebar " + (mobile ? "show" : "")}>
       <div className="sidebar-brand-row">
         <a
           className="brand"
           href="#"
           onClick={(e) => {
             e.preventDefault();
-            navigate('overview');
+            navigate("overview");
           }}
         >
           <div className="brand-icon">
@@ -38,7 +37,7 @@ export default function Sidebar() {
         </a>
         <Button
           className="sidebar-toggle icon-button"
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!collapsed}
           onClick={toggleSidebar}
         >
@@ -62,14 +61,14 @@ export default function Sidebar() {
             key={id}
             aria-label={label}
             title={label}
-            className={view === id ? 'active' : ''}
+            className={view === id ? "active" : ""}
             onClick={() => navigate(id)}
           >
             <Icon size={19} />
             <span className="nav-text">{label}</span>
-            {id === 'bookings' && !ops && (
+            {id === "bookings" && !ops && (
               <span className="nav-count">
-                {bookings.filter((b: any) => b.status === 'Booked').length}
+                {bookings.filter((b: any) => b.status === "Booked").length}
               </span>
             )}
           </Button>
@@ -79,39 +78,38 @@ export default function Sidebar() {
         <Button
           aria-label="Preferences"
           title="Preferences"
-          className={'side-setting ' + (view === 'settings' ? 'active' : '')}
-          onClick={() => navigate('settings')}
+          className={"side-setting " + (view === "settings" ? "active" : "")}
+          onClick={() => navigate("settings")}
         >
           <Settings size={18} />
           <span className="nav-text">Preferences</span>
         </Button>
         <div
           className="account"
-          onClick={() => user && navigate('profile')}
+          onClick={() => navigate("profile")}
           role="button"
           tabIndex={0}
-          onKeyDown={(e) => e.key === 'Enter' && navigate('profile')}
+          onKeyDown={(e) => e.key === "Enter" && navigate("profile")}
         >
           <div className="avatar">
             {user?.name
-              ?.split(' ')
+              ?.split(" ")
               .map((n: string) => n[0])
-              .join('')
-              .slice(0, 2) || 'P'}
+              .join("")
+              .slice(0, 2) || "P"}
           </div>
           <div>
-            <b>{user?.name || 'Welcome to PULSE'}</b>
+            <b>{user?.name || "Welcome to PULSE"}</b>
             <small>
               {trainer
-                ? 'Trainer workspace'
+                ? "Trainer workspace"
                 : staff
-                  ? 'Staff workspace'
+                  ? "Staff workspace"
                   : user
-                    ? 'Member workspace'
-                    : 'Start your journey'}
+                    ? "Member workspace"
+                    : "Start your journey"}
             </small>
           </div>
-          <ChevronDown size={14} />
         </div>
       </div>
     </aside>

@@ -1,5 +1,8 @@
 import { MINIMUM_REGISTRATION_AGE } from "@/lib/domain/registration-age.mjs";
-import { validateStaffCreation, validateStaffUpdate } from "@/lib/admin/staff-validation.mjs";
+import {
+  validateStaffCreation,
+  validateStaffUpdate,
+} from "@/lib/admin/staff-validation.mjs";
 import { validateWeeklyTarget } from "@/lib/domain/fitness.mjs";
 import { sb } from "@/lib/api/browser-client";
 import {
@@ -7,7 +10,6 @@ import {
   validateSchedule,
 } from "@/lib/domain/form-validation.mjs";
 import type { GymData, Profile } from "@/lib/domain/models";
-import { emptyData } from "@/lib/domain/models";
 import {
   validateTrainer,
   validateTrainerCreation,
@@ -18,7 +20,6 @@ import {
   validateRegistration,
 } from "@/lib/validation.mjs";
 import type { FormEvent } from "react";
-const uid = () => crypto.randomUUID();
 interface FormSubmitDependencies {
   modal: {
     type: string;
@@ -29,11 +30,9 @@ interface FormSubmitDependencies {
   setValues: (values: Record<string, any>) => void;
   setErrors: (errors: Record<string, string>) => void;
   setBusy: (busy: boolean) => void;
-  setData: (data: GymData) => void;
-  setUser: (user: Profile | null) => void;
   setSession: (session: any) => void;
   setModal: (modal: any) => void;
-  setView: (view: string) => void;
+  completeSignIn: () => void;
   notify: (message: string) => void;
   load: (session: any) => Promise<void>;
   act: (
@@ -57,11 +56,9 @@ export function createSubmitHandler(dependencies: FormSubmitDependencies) {
     setErrors,
     setValues,
     setBusy,
-    setData,
-    setUser,
     setSession,
     setModal,
-    setView,
+    completeSignIn,
     notify,
     load,
     act,
@@ -85,7 +82,9 @@ export function createSubmitHandler(dependencies: FormSubmitDependencies) {
       const check: Record<string, string> =
         type === "profile" && user?.role !== "member"
           ? {
-              ...(user?.role === "staff" ? validateStaffUpdate({ ...user, ...p }) : validateTrainer({ ...user, ...p })),
+              ...(user?.role === "staff"
+                ? validateStaffUpdate({ ...user, ...p })
+                : validateTrainer({ ...user, ...p })),
             }
           : validateRegistration(
               type !== "profile"
@@ -106,6 +105,7 @@ export function createSubmitHandler(dependencies: FormSubmitDependencies) {
     if (type === "register" || type === "login" || type === "staff-login") {
       setBusy(true);
       try {
+        let resultHasSession = false;
         {
           const r = await fetch("/api/auth", {
             method: "POST",
@@ -122,14 +122,18 @@ export function createSubmitHandler(dependencies: FormSubmitDependencies) {
             return;
           }
           if (result.session) {
+            resultHasSession = true;
             await sb!.auth.setSession(result.session);
             setSession(result.session);
             await load(result.session);
           }
           notify(result.message || "Welcome back.");
         }
-        setModal(null);
-        setView("overview");
+        if (resultHasSession) completeSignIn();
+        else {
+          setValues({});
+          setModal(null);
+        }
       } catch (e: any) {
         setErrors({ form: e.message });
       } finally {

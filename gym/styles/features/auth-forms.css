@@ -1,0 +1,85 @@
+/* AUTH PAGE BACKGROUND: subtle blue tint, full-screen routes without a sidebar. */
+.auth-page:has(.login-page, .signup-page, .admin-login-page) {
+  background:
+    radial-gradient(
+      ellipse at 15% 10%,
+      color-mix(in srgb, var(--accent) 8%, transparent),
+      transparent 55%
+    ),
+    var(--bg);
+}
+.auth-page:has(.login-page, .signup-page, .admin-login-page) .auth-page-header {
+  background: var(--panel);
+}
+.auth-page:has(.login-page, .signup-page, .admin-login-page)
+  .auth-page-content {
+  padding: 40px 24px 56px;
+}
+/* FORM LAYOUT: narrower fields and a restrained panel accent. */
+.login-page {
+  width: 100%;
+}
+.auth-form-panel {
+  width: 100%;
+  margin: 0 auto;
+  padding: 32px 36px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  border-radius: 16px;
+  box-shadow: 0 12px 36px rgba(25, 60, 85, 0.06);
+}
+.login-fields {
+  max-width: 520px;
+}
+.signup-page {
+  max-width: 640px;
+}
+/* TYPOGRAPHY AND SPACING: readable text, compact controls, shared validation. */
+.auth-page .auth-form-panel h2 {
+  font-size: clamp(26px, 2.5vw, 32px);
+  line-height: 1.2;
+}
+.auth-page .auth-form-panel p {
+  font-size: 14px;
+}
+.auth-page .auth-form-panel .eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--accent);
+}
+.auth-page .auth-form-panel .form-grid {
+  gap: 18px;
+}
+.auth-page .auth-form-panel .form-grid > label {
+  font-size: 13px;
+}
+.auth-page .auth-form-panel input,
+.auth-page .auth-form-panel select {
+  min-height: 44px;
+  padding: 11px 12px;
+  font-size: 16px;
+  border-radius: 8px;
+}
+.auth-page .auth-form-panel .form-grid small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.auth-page .auth-form-panel .modal-actions {
+  margin-top: 24px;
+}
+.auth-page .auth-form-panel .staff-access-actions {
+  margin-top: 24px;
+  padding-top: 18px;
+}
+/* MOBILE: keep comfortable touch targets and prevent horizontal overflow. */
+@media (max-width: 600px) {
+  .auth-page:has(.login-page, .signup-page, .admin-login-page)
+    .auth-page-content {
+    padding: 24px 16px 40px;
+  }
+  .auth-form-panel {
+    padding: 26px 20px;
+    border-radius: 12px;
+  }
+}

@@ -19,7 +19,7 @@ try {
 }
 console.log("\nPULSE GYM: http://127.0.0.1:3000");
 console.log(
-  "Use Sign in for members and staff. Staff administration is available inside the sign-in popup.\n",
+  "Use Sign in for members and staff. Sign in opens /login. Staff administration starts at /admin/login.\n",
 );
 const proc = spawn(
   process.execPath,

@@ -1,0 +1,56 @@
+/* ROUTED FORM LAYOUT: normal page flow; typography and controls reuse the design tokens. */
+.feature-page {
+  width: 100%;
+  max-width: none;
+  margin: 0 0 36px;
+  padding: clamp(20px, 4vw, 40px);
+}
+.feature-page--wide {
+  max-width: none;
+}
+.feature-page-navigation {
+  margin-bottom: 24px;
+}
+.feature-page h2 {
+  font-size: var(--font-size-25);
+  line-height: 1.3;
+  margin: 8px 0 12px;
+}
+.feature-page p {
+  line-height: 1.7;
+  margin-bottom: 22px;
+}
+.feature-page .form-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.feature-page .form-grid label {
+  min-width: 0;
+}
+.feature-page input,
+.feature-page select,
+.feature-page textarea {
+  max-width: 100%;
+}
+.feature-page .staff-access-actions {
+  margin-top: 24px;
+}
+.access-message {
+  padding: 32px;
+  max-width: 680px;
+  margin: 32px auto;
+}
+.route-loading {
+  padding: 32px;
+  font-family: sans-serif;
+}
+@media (max-width: 600px) {
+  .feature-page {
+    margin-top: 0;
+  }
+  .feature-page .modal-actions {
+    flex-wrap: wrap;
+  }
+  .feature-page .modal-actions button {
+    flex: 1 1 auto;
+  }
+}
