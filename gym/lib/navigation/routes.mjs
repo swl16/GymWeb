@@ -20,6 +20,8 @@ export const formRoutes = {
   "staff-login": ["/staff/login", "Staff sign in", null],
   "admin-login": ["/admin/login", "Administrator sign in", null],
   "staff-admin": ["/admin/staff", "Staff administration", null],
+  "staff-create": ["/admin/staff/new", "Create staff profile", null],
+  "staff-edit": ["/admin/staff/edit", "Edit staff profile", null],
   "forgot-password": ["/forgot-password", "Forgot password", null],
   "password-reset": ["/reset-password", "Reset password", null],
   "change-password": [
@@ -136,6 +138,7 @@ export function safeNext(value) {
 /** Reload edit/detail pages from authorised server data instead of browser-only state. */
 export function routeValues(type, query, data, user) {
   const id = query.get("id");
+  if (type === "staff-edit") return { values: { id }, missing: !id };
   const collections = {
     plan: "membership_plans",
     class: "class_schedules",

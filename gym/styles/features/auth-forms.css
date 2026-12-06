@@ -1,5 +1,5 @@
 /* AUTH PAGE BACKGROUND: subtle blue tint, full-screen routes without a sidebar. */
-.auth-page:has(.login-page, .signup-page, .admin-login-page) {
+.auth-page:has(.login-page, .signup-page, .admin-login-page, .recovery-page) {
   background:
     radial-gradient(
       ellipse at 15% 10%,
@@ -8,10 +8,11 @@
     ),
     var(--bg);
 }
-.auth-page:has(.login-page, .signup-page, .admin-login-page) .auth-page-header {
+.auth-page:has(.login-page, .signup-page, .admin-login-page, .recovery-page)
+  .auth-page-header {
   background: var(--panel);
 }
-.auth-page:has(.login-page, .signup-page, .admin-login-page)
+.auth-page:has(.login-page, .signup-page, .admin-login-page, .recovery-page)
   .auth-page-content {
   padding: 40px 24px 56px;
 }
@@ -74,7 +75,7 @@
 }
 /* MOBILE: keep comfortable touch targets and prevent horizontal overflow. */
 @media (max-width: 600px) {
-  .auth-page:has(.login-page, .signup-page, .admin-login-page)
+  .auth-page:has(.login-page, .signup-page, .admin-login-page, .recovery-page)
     .auth-page-content {
     padding: 24px 16px 40px;
   }

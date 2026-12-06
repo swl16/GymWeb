@@ -127,13 +127,13 @@ export default function StaffForm({
           onClick={() => {
             setValues(initialValues || {});
             setErrors({});
-            if (editing) onCancel?.();
+            onCancel?.();
           }}
         >
-          {editing ? "Cancel edit" : "Clear form"}
+          Cancel
         </Button>
         <Button type="submit" variant="primary" disabled={busy}>
-          {busy ? "Saving…" : editing ? "Save changes" : "Create staff"}
+          {busy ? "Saving…" : "Save"}
         </Button>
       </div>
     </form>

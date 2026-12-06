@@ -1,4 +1,4 @@
-/* LOGIN / SIGNUP: full-screen page flow, with no sidebar or floating form card. */
+/* AUTHENTICATION / ADMIN: full-screen pages without the workspace sidebar. */
 .auth-page {
   width: 100%;
   margin: 0;

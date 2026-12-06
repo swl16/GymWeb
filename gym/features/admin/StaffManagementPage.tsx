@@ -3,14 +3,12 @@ import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import { useGym } from "@/features/app/GymProvider";
 import type { StaffRecord } from "@/lib/domain/models";
-import StaffForm, { type StaffInput } from "./StaffForm";
 import StaffTable from "./StaffTable";
 import { staffRequest } from "./staff-client";
 /** ADMIN MANAGEMENT UI: directory, registration, contact editing and confirmed deletion. */
 export default function StaffManagementPage() {
   const { open, busy, setBusy } = useGym();
   const [records, setRecords] = useState<StaffRecord[]>([]),
-    [editing, setEditing] = useState<StaffRecord | null>(null),
     [deleting, setDeleting] = useState<StaffRecord | null>(null);
   const [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
@@ -42,26 +40,6 @@ export default function StaffManagementPage() {
       );
     }
   }
-  async function save(input: StaffInput) {
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await staffRequest(editing ? "PATCH" : "POST", {
-        ...input,
-        ...(editing ? { id: editing.staff_id } : {}),
-      });
-      setNotice(
-        editing
-          ? "Staff information updated."
-          : "Staff account created. They can now use Staff sign in.",
-      );
-      setEditing(null);
-      await reload();
-    } finally {
-      setBusy(false);
-    }
-  }
   async function remove() {
     if (!deleting) return;
     setBusy(true);
@@ -70,7 +48,6 @@ export default function StaffManagementPage() {
     try {
       await staffRequest("DELETE", { id: deleting.staff_id, confirm: true });
       setNotice("Staff account deleted.");
-      if (editing?.staff_id === deleting.staff_id) setEditing(null);
       setDeleting(null);
       await reload();
     } catch (e) {
@@ -99,16 +76,6 @@ export default function StaffManagementPage() {
       <div className="eyebrow">PULSE / STAFF ADMINISTRATION</div>
       <h2>Manage staff</h2>
       <div className="staff-management-actions">
-        <Button
-          variant="secondary"
-          disabled={busy}
-          onClick={() => {
-            setEditing(null);
-            setError("");
-          }}
-        >
-          Register new staff
-        </Button>
         <Button variant="text" disabled={busy} onClick={logout}>
           Admin sign out
         </Button>
@@ -140,11 +107,7 @@ export default function StaffManagementPage() {
         <StaffTable
           records={records}
           busy={busy}
-          onEdit={(s) => {
-            setEditing(s);
-            setError("");
-            setNotice("");
-          }}
+          onEdit={(staff) => open("staff-edit", { id: staff.staff_id })}
           onDelete={(s) => {
             setDeleting(s);
             setError("");
@@ -176,26 +139,15 @@ export default function StaffManagementPage() {
           </div>
         </section>
       )}
-      {!loading && !deleting && (
-        <section className="staff-edit-section">
-          <StaffForm
-            key={editing?.staff_id || "new"}
-            initialValues={
-              editing
-                ? {
-                    username: editing.username,
-                    name: editing.staff_name,
-                    gender: editing.gender,
-                    phone: editing.phone_no,
-                    email: editing.email,
-                  }
-                : undefined
-            }
-            onCancel={() => setEditing(null)}
-            onSave={save}
-          />
-        </section>
-      )}
+      <div className="staff-register-action">
+        <Button
+          variant="primary"
+          disabled={busy || loading || Boolean(error)}
+          onClick={() => open("staff-create")}
+        >
+          Register new staff
+        </Button>
+      </div>
     </section>
   );
 }

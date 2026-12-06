@@ -98,3 +98,64 @@
     flex-wrap: wrap;
   }
 }
+
+/* STAFF DIRECTORY PAGE: full-width table, registration action below at the right. */
+.staff-management-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 12px 0 24px;
+}
+.staff-register-action {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+.staff-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+.staff-table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.staff-table-scroll th,
+.staff-table-scroll td {
+  padding: 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.staff-table-scroll th {
+  color: var(--muted);
+  background: var(--bg);
+  font-size: 14px;
+}
+.staff-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.staff-delete-confirm {
+  padding: 24px;
+  margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+/* STAFF CREATE / EDIT: normal page scrolling with separate save and cancel actions. */
+.staff-profile-page {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.staff-profile-page > button {
+  margin-bottom: 24px;
+}
+.staff-profile-page form {
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+@media (max-width: 600px) {
+  .staff-profile-page form {
+    padding: 20px 16px;
+  }
+}

@@ -41,9 +41,17 @@ export default function GymApplication() {
   else screen = pageRoute.form ? <FeaturePage /> : <ScreenRouter />;
   return (
     <>
-      {["login", "register", "staff-login", "admin-login"].includes(
-        pageRoute.type,
-      ) ? (
+      {[
+        "login",
+        "register",
+        "staff-login",
+        "admin-login",
+        "forgot-password",
+        "password-reset",
+        "staff-admin",
+        "staff-create",
+        "staff-edit",
+      ].includes(pageRoute.type) ? (
         <AuthLayout>{screen}</AuthLayout>
       ) : (
         <AppShell>{screen}</AppShell>

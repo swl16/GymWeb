@@ -1,16 +1,16 @@
-'use client';
-import PasswordInput from '@/components/forms/PasswordInput';
-import { passwordError } from '@/lib/domain/password.mjs';
-import Button from '@/components/ui/Button';
-import { useGym } from '@/features/app/GymProvider';
-import { sb } from '@/lib/api/browser-client';
-import { useState } from 'react';
+"use client";
+import PasswordInput from "@/components/forms/PasswordInput";
+import { passwordError } from "@/lib/domain/password.mjs";
+import Button from "@/components/ui/Button";
+import { useGym } from "@/features/app/GymProvider";
+import { sb } from "@/lib/api/browser-client";
+import { useState } from "react";
 /** PASSWORD SETUP UI: accepts Supabase recovery sessions from password recovery emails. */
 export default function PasswordResetPage() {
-  const { setModal, notify } = useGym();
-  const [confirmation, setConfirmation] = useState('');
-  const [password, setPassword] = useState(''),
-    [error, setError] = useState(''),
+  const { open, notify } = useGym();
+  const [confirmation, setConfirmation] = useState("");
+  const [password, setPassword] = useState(""),
+    [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -20,34 +20,39 @@ export default function PasswordResetPage() {
       return;
     }
     if (password !== confirmation) {
-      setError('Passwords do not match.');
+      setError("Passwords do not match.");
       return;
     }
     setBusy(true);
     try {
-      if (!sb) throw Error('Password setup requires a connected Supabase project.');
+      if (!sb)
+        throw Error("Password setup requires a connected Supabase project.");
       const { error } = await sb.auth.updateUser({ password });
       if (error) throw error;
-      setPassword('');
-      setConfirmation('');
-      setModal(null);
-      notify('Password updated successfully.');
+      setPassword("");
+      setConfirmation("");
+      await sb.auth.signOut();
+      open("login");
+      notify("Password updated successfully.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to set password.');
+      setError(e instanceof Error ? e.message : "Unable to set password.");
     } finally {
       setBusy(false);
     }
   }
   return (
-    <form onSubmit={save}>
+    <form
+      className="recovery-page auth-form-panel login-fields"
+      onSubmit={save}
+    >
       <div className="eyebrow">ACCOUNT RECOVERY</div>
-      <h2>Set your password</h2>
+      <h2>Create a new password</h2>
       <p>
-        Choose a new password: at least 6 characters, with an uppercase letter, a digit
-        and a special character.
+        Choose a new password: at least 6 characters, with an uppercase letter,
+        a digit and a special character.
       </p>
       <label className="stacked-field">
-        New password
+        Create New Password
         <PasswordInput
           type="password"
           autoComplete="new-password"
@@ -58,7 +63,7 @@ export default function PasswordResetPage() {
         />
       </label>
       <label className="stacked-field">
-        Confirm new password
+        Confirm New Password
         <PasswordInput
           type="password"
           autoComplete="new-password"
@@ -75,7 +80,7 @@ export default function PasswordResetPage() {
       )}
       <div className="modal-actions">
         <Button variant="primary" type="submit" disabled={busy}>
-          {busy ? 'Saving…' : 'Set password'}
+          {busy ? "Saving…" : "Save"}
         </Button>
       </div>
     </form>

@@ -6,6 +6,7 @@ import ChangePasswordPage from "@/features/auth/ChangePasswordPage";
 import PasswordResetPage from "@/features/auth/PasswordResetPage";
 import SignupPage from "@/features/auth/SignupPage";
 import AdminLoginPage from "@/features/admin/AdminLoginPage";
+import StaffProfilePage from "@/features/admin/StaffProfilePage";
 import StaffManagementPage from "@/features/admin/StaffManagementPage";
 import AttendanceScanner from "@/features/bookings/AttendanceScanner";
 import BookingDetails from "@/features/bookings/BookingDetails";
@@ -40,6 +41,12 @@ export default function FeatureContent({ type }: { type: string }) {
       break;
     case "staff-admin":
       content = <StaffManagementPage />;
+      break;
+    case "staff-create":
+      content = <StaffProfilePage />;
+      break;
+    case "staff-edit":
+      content = <StaffProfilePage editing />;
       break;
     case "forgot-password":
       content = <ForgotPasswordPage />;
