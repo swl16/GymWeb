@@ -1,16 +1,35 @@
-'use client';
-import { useEffect, useState } from 'react';
-import { cashVerifier } from '@/lib/domain/payment-verifier.mjs';
-import Badge from '@/components/ui/Badge';
-import Button from '@/components/ui/Button';
-import { table } from '@/components/ui/DataTable';
-import { useGym } from '@/features/app/GymProvider';
-import { date } from '@/lib/domain/format';
-import { money } from '@/lib/validation.mjs';
-import { ArrowUpRight, CreditCard, Plus, ShieldCheck, Wallet } from 'lucide-react';
-import SavedCardTile from './SavedCardTile';
+"use client";
+import { useEffect, useState } from "react";
+import { cashVerifier } from "@/lib/domain/payment-verifier.mjs";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import { table } from "@/components/ui/DataTable";
+import { useGym } from "@/features/app/GymProvider";
+import { date } from "@/lib/domain/format";
+import { money } from "@/lib/validation.mjs";
+import {
+  ArrowUpRight,
+  CreditCard,
+  Plus,
+  ShieldCheck,
+  Wallet,
+} from "lucide-react";
+import SavedCardTile from "./SavedCardTile";
 /** PaymentsPage UI: one screen per file; shared state is accessed through useGym. */
 export default function PaymentsPage() {
+  const [assignment, setAssignment] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/payment-methods")
+      .then((r) => r.json())
+      .then((methods) => {
+        if (active) setAssignment(methods.mode === "assignment");
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const {
     data,
     user: account,
@@ -23,13 +42,6 @@ export default function PaymentsPage() {
     payments,
   } = useGym();
   const user = account!;
-  const [cardAvailable, setCardAvailable] = useState(false);
-  useEffect(() => {
-    fetch('/api/payment-methods')
-      .then((r) => r.json())
-      .then((r) => setCardAvailable(r.card === true))
-      .catch(() => setCardAvailable(false));
-  }, []);
   return (
     <>
       <div className="payment-intro">
@@ -38,21 +50,22 @@ export default function PaymentsPage() {
           <div>
             <h3>
               {staff
-                ? 'Front desk payment review'
-                : 'Simple payments. More time to train.'}
+                ? "Front desk payment review"
+                : "Simple payments. More time to train."}
             </h3>
             <p>
               {staff
-                ? 'Verify cash only after receiving it at the front desk.'
-                : 'Manage your saved cards, invoices and payment history.'}
+                ? "Verify cash only after receiving it at the front desk."
+                : "Manage your saved cards, invoices and payment history."}
             </p>
           </div>
         </div>
-        {!staff && cardAvailable && (
+        {!staff && (
           <Button
-            className="primary"
+            variant="primary"
+            className="add-card-action"
             onClick={() => {
-              open('add-card');
+              open("add-card");
             }}
           >
             <Plus size={16} />
@@ -75,15 +88,17 @@ export default function PaymentsPage() {
                   memberName={user.name}
                   onRemove={() =>
                     confirm(
-                      'remove_card',
+                      "remove_card",
                       { id: c.id },
-                      'Remove saved card?',
-                      'This removes the saved payment method. Your payment history stays unchanged.',
+                      "Remove saved card?",
+                      "This removes the saved payment method. Your payment history stays unchanged.",
                     )
                   }
                 />
               ))}
-            {!(data.saved_cards || []).some((c: any) => c.user_id === user.id) && (
+            {!(data.saved_cards || []).some(
+              (c: any) => c.user_id === user.id,
+            ) && (
               <div className="empty-card">
                 <CreditCard size={24} />
                 <p>No saved cards yet.</p>
@@ -95,14 +110,14 @@ export default function PaymentsPage() {
       <section className="panel">
         {table(
           [
-            'Receipt',
-            'Payment for',
-            ...(staff ? ['Member'] : []),
-            'Amount',
-            'Method',
-            'Date',
-            'Status',
-            'Action',
+            "Receipt",
+            "Payment for",
+            ...(staff ? ["Member"] : []),
+            "Amount",
+            "Method",
+            "Date",
+            "Status",
+            "Action",
           ],
           payments.map((p: any) => [
             p.receipt_no,
@@ -121,20 +136,22 @@ export default function PaymentsPage() {
             </div>,
             staff ? (
               <div className="actions">
-                {p.needs_review && <span className="badge pending">Refund review</span>}
-                {p.status === 'Pending' && p.method === 'Cash' && (
+                {p.needs_review && (
+                  <span className="badge pending">Refund review</span>
+                )}
+                {p.status === "Pending" && p.method === "Cash" && (
                   <>
                     <Button
                       className="text-button"
                       disabled={busy}
                       onClick={() =>
                         confirm(
-                          'verify_payment',
-                          { id: p.id, status: 'Verified' },
-                          'Verify cash payment?',
-                          'Confirm that the front desk has received ' +
+                          "verify_payment",
+                          { id: p.id, status: "Verified" },
+                          "Verify cash payment?",
+                          "Confirm that the front desk has received " +
                             money(p.amount) +
-                            '. The linked membership or booking will activate.',
+                            ". The linked membership or booking will activate.",
                         )
                       }
                     >
@@ -145,10 +162,10 @@ export default function PaymentsPage() {
                       disabled={busy}
                       onClick={() =>
                         confirm(
-                          'verify_payment',
-                          { id: p.id, status: 'Rejected' },
-                          'Reject this payment?',
-                          'The linked subscription or booking will be marked rejected.',
+                          "verify_payment",
+                          { id: p.id, status: "Rejected" },
+                          "Reject this payment?",
+                          "The linked subscription or booking will be marked rejected.",
                         )
                       }
                     >
@@ -156,47 +173,48 @@ export default function PaymentsPage() {
                     </Button>
                   </>
                 )}
-                {p.status === 'Rejected' && !p.provider_session_id && (
+                {p.status === "Rejected" && !p.provider_session_id && (
                   <Button
                     className="danger-link"
                     onClick={() =>
                       confirm(
-                        'delete_payment',
+                        "delete_payment",
                         { id: p.id },
-                        'Delete rejected payment?',
-                        'This rejected payment record will be permanently removed.',
+                        "Delete rejected payment?",
+                        "This rejected payment record will be permanently removed.",
                       )
                     }
                   >
                     Delete
                   </Button>
                 )}
-                {p.status === 'Verified' && (
+                {p.status === "Verified" && (
                   <span className="muted">
                     <ShieldCheck size={15} />
                     Protected
                   </span>
                 )}
               </div>
-            ) : p.status === 'Verified' ? (
+            ) : p.status === "Verified" ? (
               <Button
                 className="text-button"
                 onClick={() => {
-                  setModal({ type: 'receipt', payment: p });
+                  setModal({ type: "receipt", payment: p });
                 }}
               >
                 View receipt
                 <ArrowUpRight size={14} />
               </Button>
             ) : (
-              'Awaiting review'
+              "Awaiting review"
             ),
           ]),
         )}
       </section>
       <div className="notice">
-        Cash payments are verified by staff. Online payments activate only after provider
-        confirmation.
+        {assignment
+          ? "No real transaction is processed for card or e-wallet entries. Cash payments require staff verification."
+          : "Cash payments are verified by staff. Online payments activate only after provider confirmation."}
       </div>
     </>
   );

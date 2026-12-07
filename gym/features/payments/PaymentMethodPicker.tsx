@@ -1,6 +1,10 @@
-import Button from '@/components/ui/Button';
-import { CheckCircle2, CreditCard, Receipt, Wallet } from 'lucide-react';
-export type PaymentAvailability = { card: boolean; wallet: boolean };
+import Button from "@/components/ui/Button";
+import { CheckCircle2, CreditCard, Receipt, Wallet } from "lucide-react";
+export type PaymentAvailability = {
+  card: boolean;
+  wallet: boolean;
+  mode?: "assignment" | "provider";
+};
 export default function PaymentMethodPicker({
   value,
   onChange,
@@ -16,24 +20,29 @@ export default function PaymentMethodPicker({
       <div className="payment-methods">
         {[
           {
-            id: 'Card',
-            label: 'Credit / Debit card',
+            id: "Card",
+            label: "Credit / Debit card",
             Icon: CreditCard,
             enabled: availability.card,
           },
           {
-            id: 'E-wallet',
-            label: 'GrabPay',
+            id: "E-wallet",
+            label: availability.mode === "assignment" ? "E-wallet" : "GrabPay",
             Icon: Wallet,
             enabled: availability.wallet,
           },
-          { id: 'Cash', label: 'Cash at front desk', Icon: Receipt, enabled: true },
+          {
+            id: "Cash",
+            label: "Cash at front desk",
+            Icon: Receipt,
+            enabled: true,
+          },
         ].map(({ id, label, Icon, enabled }) => (
           <Button
             aria-pressed={value === id}
             disabled={!enabled}
-            title={enabled ? undefined : 'Not connected'}
-            className={value === id ? 'selected' : ''}
+            title={enabled ? undefined : "Not connected"}
+            className={value === id ? "selected" : ""}
             key={id}
             onClick={() => onChange(id)}
           >

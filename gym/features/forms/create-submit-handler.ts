@@ -33,6 +33,7 @@ interface FormSubmitDependencies {
   setSession: (session: any) => void;
   setModal: (modal: any) => void;
   completeSignIn: () => void;
+  completeRegistration: () => void;
   notify: (message: string) => void;
   load: (session: any) => Promise<void>;
   act: (
@@ -59,6 +60,7 @@ export function createSubmitHandler(dependencies: FormSubmitDependencies) {
     setSession,
     setModal,
     completeSignIn,
+    completeRegistration,
     notify,
     load,
     act,
@@ -119,6 +121,17 @@ export function createSubmitHandler(dependencies: FormSubmitDependencies) {
           const result = await r.json();
           if (!r.ok) {
             setErrors(result.errors || { form: result.error });
+            return;
+          }
+          // Registration never installs a returned session, including from an older API.
+          if (type === "register") {
+            await sb!.auth.signOut({ scope: "local" });
+            setSession(null);
+            notify(
+              result.message ||
+                "Account created. Please sign in with your username and password.",
+            );
+            completeRegistration();
             return;
           }
           if (result.session) {

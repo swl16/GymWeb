@@ -221,6 +221,15 @@ export default function useGymController() {
           : "/",
       );
   }
+  function completeRegistration() {
+    setValues({});
+    setErrors({});
+    setDialog(null);
+    const next = query.get("next");
+    router.replace(
+      next ? "/login?next=" + encodeURIComponent(safeNext(next)) : "/login",
+    );
+  }
   function completeSignIn() {
     setValues({});
     setErrors({});
@@ -307,16 +316,29 @@ export default function useGymController() {
       data: { session: s },
     } = await sb!.auth.getSession();
     if (!s) throw Error("Please sign in.");
-    const r = await fetch("/api/checkout", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + s.access_token,
+    const assignment = p.mode === "assignment";
+    const r = await fetch(
+      assignment ? "/api/payments" : "/api/checkout",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + s.access_token,
+        },
+        body: JSON.stringify(p),
       },
-      body: JSON.stringify(p),
-    });
+    );
     const result = await r.json();
-    if (!r.ok) throw Error(result.error);
+    if (!r.ok)
+      throw Object.assign(Error(result.error), { fields: result.errors });
+    if (assignment) {
+      await load(s);
+      notify(result.message);
+      setValues({});
+      setDialog(null);
+      router.push(screens.payments);
+      return;
+    }
     const url = new URL(result.url);
     if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com")
       throw Error("Invalid payment provider URL.");
@@ -333,6 +355,7 @@ export default function useGymController() {
     setSession,
     setModal,
     completeSignIn,
+    completeRegistration,
     notify,
     load,
     act,

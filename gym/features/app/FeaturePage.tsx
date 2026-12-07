@@ -10,17 +10,21 @@ export default function FeaturePage() {
     <section
       className={
         "feature-page panel" +
-        (pageRoute.type === "staff-admin" ? " feature-page--wide" : "")
+        (pageRoute.type === "staff-admin" ? " feature-page--wide" : "") +
+        (["checkout", "add-card"].includes(pageRoute.type)
+          ? " feature-page--payment"
+          : "")
       }
       aria-label={pageRoute.title || "PULSE"}
     >
-      {pageRoute.parent && (
-        <div className="feature-page-navigation">
-          <Button variant="text" onClick={() => setModal(null)}>
-            ← {pageRoute.parent ? "Back to workspace" : "Back to home"}
-          </Button>
-        </div>
-      )}
+      {pageRoute.parent &&
+        !["checkout", "add-card"].includes(pageRoute.type) && (
+          <div className="feature-page-navigation">
+            <Button variant="text" onClick={() => setModal(null)}>
+              ← {pageRoute.parent ? "Back to workspace" : "Back to home"}
+            </Button>
+          </div>
+        )}
       {missingRecord ? (
         <>
           <h2>Record unavailable</h2>

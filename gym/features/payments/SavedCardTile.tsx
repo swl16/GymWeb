@@ -1,6 +1,6 @@
-import Button from '@/components/ui/Button';
-import type { SavedCard } from '@/lib/domain/models';
-import { CreditCard, Trash2 } from 'lucide-react';
+import Button from "@/components/ui/Button";
+import type { SavedCard } from "@/lib/domain/models";
+import { CreditCard, Trash2 } from "lucide-react";
 /** SAVED CARD UI: masked details only, with a separately confirmed removal action. */
 export default function SavedCardTile({
   card,
@@ -18,7 +18,7 @@ export default function SavedCardTile({
         <b>{card.brand}</b>
         <Button
           className="icon-button card-remove"
-          aria-label={'Remove saved card ending ' + card.last4}
+          aria-label={"Remove saved card ending " + card.last4}
           onClick={onRemove}
         >
           <Trash2 size={15} />
@@ -28,7 +28,8 @@ export default function SavedCardTile({
       <footer>
         <span>{card.holder || memberName}</span>
         <span>
-          {String(card.exp_month).padStart(2, '0')}/{String(card.exp_year).slice(-2)}
+          {String(card.exp_month).padStart(2, "0")}/
+          {String(card.exp_year).slice(-2)}
         </span>
       </footer>
     </article>

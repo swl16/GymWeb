@@ -1,10 +1,15 @@
-/** Only availability is public; provider keys never leave the server. */
+import { paymentMode } from "@/lib/payments/mode";
+/** Availability exposes mode only; never provider secrets. */
 export function GET() {
-  const card = Boolean(
-    process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET,
-  );
+  const mode = paymentMode();
+  const card =
+    mode === "assignment" ||
+    Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
   return Response.json({
+    mode,
     card,
-    wallet: card && process.env.STRIPE_ENABLE_GRABPAY === 'true',
+    wallet:
+      mode === "assignment" ||
+      (card && process.env.STRIPE_ENABLE_GRABPAY === "true"),
   });
 }

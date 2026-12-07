@@ -1,5 +1,6 @@
 "use client";
 import AppShell from "@/components/layout/AppShell";
+import PaymentLayout from "@/components/layout/PaymentLayout";
 import AuthLayout from "@/components/layout/AuthLayout";
 import Button from "@/components/ui/Button";
 import Toast from "@/components/ui/Toast";
@@ -53,6 +54,8 @@ export default function GymApplication() {
         "staff-edit",
       ].includes(pageRoute.type) ? (
         <AuthLayout>{screen}</AuthLayout>
+      ) : ["checkout", "add-card"].includes(pageRoute.type) ? (
+        <PaymentLayout>{screen}</PaymentLayout>
       ) : (
         <AppShell>{screen}</AppShell>
       )}
