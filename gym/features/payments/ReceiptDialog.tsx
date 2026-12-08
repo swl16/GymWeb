@@ -31,11 +31,6 @@ export default function ReceiptDialog({ payment }: { payment: Payment }) {
     <>
       <div className="eyebrow">PULSE FITNESS / PAYMENT RECEIPT</div>
       <h2>{payment.receipt_no}</h2>
-      {payment.provider_session_id?.startsWith("assignment_") && (
-        <p className="assignment-payment-notice">
-          No real transaction was processed.
-        </p>
-      )}
       <div className="receipt-total">{money(payment.amount)}</div>
       <Badge status={payment.status} />
       <dl className="receipt-details">
