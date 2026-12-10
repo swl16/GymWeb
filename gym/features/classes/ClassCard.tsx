@@ -3,12 +3,15 @@ import ClassPicture from '@/components/ui/ClassPicture';
 import Button from '@/components/ui/Button';
 import { useGym } from '@/features/app/GymProvider';
 import { date, time } from '@/lib/domain/format';
+import { formUrl } from '@/lib/navigation/routes.mjs';
 import { money } from '@/lib/validation.mjs';
-import { ArrowUpRight, CalendarDays, Users } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Clock, Users } from 'lucide-react';
+import Link from 'next/link';
 
 /** CLASS CARD UI: photo, schedule, availability and booking action. */
 export default function ClassCard({ schedule: c }: { schedule: any }) {
   const { data, busy, open, purchase, trainer, bookings } = useGym();
+  const detailsUrl = formUrl('class-details', { id: c.id });
   const b = bookings.find(
       (b: any) => b.schedule_id === c.id && ['Booked', 'Pending'].includes(b.status),
     ),
@@ -18,19 +21,26 @@ export default function ClassCard({ schedule: c }: { schedule: any }) {
           (b: any) => b.schedule_id === c.id && ['Booked', 'Pending'].includes(b.status),
         ).length,
     );
+  const durationMinutes = Math.round(
+    (new Date(c.ends_at).getTime() - new Date(c.starts_at).getTime()) / 60000,
+  );
   return (
     <article className="class-card" key={c.id}>
+      {detailsUrl && (
+        <Link
+          className="class-card-link"
+          href={detailsUrl}
+          aria-label={'View details for ' + c.name}
+        />
+      )}
       <div className="class-photo">
         <ClassPicture
           name={c.name}
           imagePath={data.class_types.find((t) => t.id === c.class_id)?.image_path}
         />
         <span className="photo-tag">
-          {c.name.includes('Yoga')
-            ? 'MIND & BODY'
-            : c.name.includes('HIIT')
-              ? 'HIGH INTENSITY'
-              : 'STRENGTH'}
+          {data.class_types.find((type) => type.id === c.class_id)?.name ||
+            'Class'}
         </span>
         <span className="photo-price">{money(c.fee)}</span>
       </div>
@@ -44,6 +54,9 @@ export default function ClassCard({ schedule: c }: { schedule: any }) {
           })}
           <span>•</span>
           {time(c.starts_at)}
+          <span>•</span>
+          <Clock size={13} />
+          {durationMinutes} min
         </div>
         <h3>{c.name}</h3>
         <p>with {c.trainer}</p>
@@ -55,11 +68,12 @@ export default function ClassCard({ schedule: c }: { schedule: any }) {
           <Button
             disabled={busy || b?.status === 'Booked' || (!b && filled >= c.capacity)}
             className={b?.status === 'Booked' ? 'text-button muted' : 'text-button'}
-            onClick={() =>
+            onClick={(event) => {
+              event.stopPropagation();
               b
                 ? open('purchase-review', { payment_type: 'Class', target_id: b.id })
-                : purchase('book', { schedule_id: c.id })
-            }
+                : purchase('book', { schedule_id: c.id });
+            }}
           >
             {b?.status === 'Booked'
               ? 'Booked'

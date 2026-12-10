@@ -41,7 +41,12 @@ export function selectWorkspace(data: GymData, user: Profile | null) {
       activeSub && data.membership_plans.find((p: any) => p.id === activeSub.plan_id),
     upcoming = data
       ? data.class_schedules
-          .filter((c: any) => c.status === 'Active' && new Date(c.starts_at) > new Date())
+          .filter(
+            (c: any) =>
+              c.status === 'Active' &&
+              new Date(c.starts_at) > new Date() &&
+              new Date(c.starts_at) <= new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          )
           .sort((a: any, b: any) => +new Date(a.starts_at) - +new Date(b.starts_at))
       : [],
     latest = logs.at(-1),
@@ -76,7 +81,7 @@ export function selectWorkspace(data: GymData, user: Profile | null) {
       : [
           ['overview', 'Overview', LayoutDashboard],
           ['memberships', 'My membership', ShieldCheck],
-          ['classes', 'Explore classes', Dumbbell],
+          ['classes', 'Explore Classes', Dumbbell],
           ['bookings', 'My bookings', CalendarDays],
           ['attendance', 'Attendance', Users],
           ['progress', 'Fitness tracker', Activity],
@@ -87,7 +92,7 @@ export function selectWorkspace(data: GymData, user: Profile | null) {
     attendance: 'Attendance',
     memberships: 'My membership',
     plans: 'Membership plans',
-    classes: trainer ? 'My schedule' : staff ? 'Class schedules' : 'Explore classes',
+    classes: trainer ? 'My schedule' : staff ? 'Class schedules' : 'Explore Classes',
     bookings: trainer
       ? 'Class attendance'
       : staff

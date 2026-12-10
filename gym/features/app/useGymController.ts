@@ -43,6 +43,7 @@ export default function useGymController() {
     [errors, setErrors] = useState<any>({}),
     [toast, setToast] = useState(""),
     [busy, setBusy] = useState(false),
+    [dirtyForm, setDirtyForm] = useState(false),
     [search, setSearch] = useState(""),
     [month, setMonth] = useState(klNow().slice(0, 7)),
     [filter, setFilter] = useState("All classes");
@@ -211,7 +212,23 @@ export default function useGymController() {
       return;
     }
     if (modal) {
+      if (modal.type === "discard-changes") {
+        setDialog(null);
+        return;
+      }
       setDialog(null);
+      return;
+    }
+    if (pageRoute.form && dirtyForm) {
+      setDialog({
+        type: "discard-changes",
+        onDiscard: () =>
+          router.push(
+            pageRoute.parent
+              ? screens[pageRoute.parent as keyof typeof screens]
+              : "/",
+          ),
+      });
       return;
     }
     if (pageRoute.form)
@@ -474,6 +491,8 @@ export default function useGymController() {
     setToast,
     busy,
     setBusy,
+    dirtyForm,
+    setDirtyForm,
     search,
     setSearch,
     month,

@@ -10,6 +10,11 @@ export function malaysiaTimestamp(value) {
 /** @returns {Record<string,string>} */
 export function validateSchedule(p, data, now = Date.now()) {
   const errors = {};
+  if (!p.name?.trim()) errors.name = 'Enter a schedule name.';
+  else if (p.name.trim().length > 100)
+    errors.name = 'Schedule name must be 100 characters or fewer.';
+  if (p.description?.length > 2000)
+    errors.description = 'Description must be 2000 characters or fewer.';
   if (!data.class_types.some((c) => c.id === p.class_id && !c.archived))
     errors.class_id =
       'Select an available class type. Create one first if the list is empty.';

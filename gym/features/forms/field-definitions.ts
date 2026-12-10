@@ -1,4 +1,5 @@
 import { ROOM_NUMBERS } from '@/lib/domain/schedule-room.mjs';
+import { CLASS_CATEGORIES } from '@/lib/domain/class-category.mjs';
 /** FORM DEFINITIONS: typed labels, semantic input kinds and validation limits by screen. */
 export type InputKind =
   | 'text'
@@ -76,6 +77,12 @@ export const formDefs: Record<FormType, FieldDefinition[]> = {
   ],
   'class-type': [
     { key: 'name', label: 'Class name', type: 'text', maxLength: 100 },
+    {
+      key: 'category',
+      label: 'Category',
+      type: 'select',
+      options: CLASS_CATEGORIES,
+    },
     { key: 'fee', label: 'Default fee (RM)', type: 'number', min: 0, step: 0.01 },
     {
       key: 'description',
@@ -92,6 +99,20 @@ export const formDefs: Record<FormType, FieldDefinition[]> = {
     },
   ],
   class: [
+    {
+      key: 'name',
+      label: 'Schedule name',
+      type: 'text',
+      maxLength: 100,
+      hint: 'Give this session a name. It can differ from the class type.',
+    },
+    {
+      key: 'description',
+      label: 'Schedule description',
+      type: 'textarea',
+      optional: true,
+      hint: 'Describe this specific class session.',
+    },
     { key: 'class_id', label: 'Class type', type: 'class-type' },
     {
       key: 'starts_at',

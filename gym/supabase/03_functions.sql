@@ -205,6 +205,11 @@ begin
   update payments set status='Rejected' where booking_id=b.id and status='Pending';
   return jsonb_build_object('id',b.id);
  end if;
+ if action='save_class' then
+  result:=public.gym_action_v5(action,payload);
+  update public.class_schedules set description=coalesce(payload->>'description','') where id=(result->>'id')::uuid;
+  return result;
+ end if;
  return public.gym_action_v5(action,payload);
 end $function$
 ;
@@ -474,7 +479,7 @@ begin
  elsif action='save_class' then
   if not exists(select 1 from class_types where id=nullif(payload->>'class_id','')::uuid and not archived) then raise exception 'Select an available class type';end if;
   if not exists(select 1 from trainers where trainer_id=nullif(payload->>'trainer_id','')::uuid) then raise exception 'Select an assigned trainer';end if;
-  payload:=payload||jsonb_build_object('name',(select name from class_types where id=(payload->>'class_id')::uuid));
+ if length(trim(payload->>'name'))=0 or length(trim(payload->>'name'))>100 then raise exception 'Enter a schedule name of 1 to 100 characters';end if;
   if nullif(payload->>'trainer_id','') is not null then
    if not exists(select 1 from profiles where id=(payload->>'trainer_id')::uuid and role='trainer') then raise exception 'Select a valid trainer account';end if;
    payload:=payload||jsonb_build_object('trainer',(select name from profiles where id=(payload->>'trainer_id')::uuid));
@@ -499,6 +504,7 @@ begin
  elsif action='book' then
   select * into c from class_schedules where id=(payload->>'schedule_id')::uuid for update;
   if not found or c.status<>'Active' or c.starts_at<=now() then raise exception 'Class unavailable';end if;
+  if c.starts_at>now()+interval '7 days' then raise exception 'Classes can only be booked within the next 7 days';end if;
   select count(*) into count_booked from class_bookings where schedule_id=c.id and status in ('Pending','Booked');
   if count_booked>=c.capacity then raise exception 'This class is full';end if;
   if exists(select 1 from class_bookings where schedule_id=c.id and user_id=uid and status in ('Pending','Booked')) then raise exception 'You already booked this class';end if;
@@ -668,7 +674,7 @@ begin
  if TG_OP='DELETE' then delete from public."ClassSchedule" where "scheduleID"=OLD.id;return OLD;end if;
  if NEW.room is null or trim(NEW.room)!~*'^(room[[:space:]]*)?(0?[1-9]|10)$' then raise exception 'Select a room from 1 to 10';end if;
  if TG_OP='INSERT' then NEW.id:=coalesce(NEW.id,gen_random_uuid());insert into public."ClassSchedule"("scheduleID","classNameSnapshot","startsAt","endsAt","trainerNameSnapshot",room,fee,"maxCapacity","classStatus","trainerID","classID","currentBooked") values(NEW.id,NEW.name,NEW.starts_at,NEW.ends_at,NEW.trainer,regexp_replace(NEW.room,'[^0-9]','','g')::integer,NEW.fee,NEW.capacity,coalesce(NEW.status,'Active'),NEW.trainer_id,NEW.class_id,coalesce(NEW.current_booked,0));
- else update public."ClassSchedule" set "classNameSnapshot"=NEW.name,"startsAt"=NEW.starts_at,"endsAt"=NEW.ends_at,"trainerNameSnapshot"=NEW.trainer,room=regexp_replace(NEW.room,'[^0-9]','','g')::integer,fee=NEW.fee,"maxCapacity"=NEW.capacity,"classStatus"=NEW.status,"trainerID"=NEW.trainer_id,"classID"=NEW.class_id,"currentBooked"=NEW.current_booked where "scheduleID"=OLD.id;end if;return NEW;end $function$
+  else update public."ClassSchedule" set "classNameSnapshot"=NEW.name,description=coalesce(NEW.description,''),"startsAt"=NEW.starts_at,"endsAt"=NEW.ends_at,"trainerNameSnapshot"=NEW.trainer,room=regexp_replace(NEW.room,'[^0-9]','','g')::integer,fee=NEW.fee,"maxCapacity"=NEW.capacity,"classStatus"=NEW.status,"trainerID"=NEW.trainer_id,"classID"=NEW.class_id,"currentBooked"=NEW.current_booked where "scheduleID"=OLD.id;end if;return NEW;end $function$
 ;
 
 -- public.snapshot_fitness_target()
@@ -737,12 +743,34 @@ CREATE OR REPLACE FUNCTION public.gym_action_v16(action text, payload jsonb DEFA
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-declare uid uuid:=auth.uid(); w numeric;h numeric;
+declare uid uuid:=auth.uid(); w numeric;h numeric; result jsonb; rid uuid;
 begin
  if uid is null or not exists(select 1 from public.profiles where id=uid and account_status='Active') then raise exception 'Active sign-in required';end if;
  if action='save_class_type' then
   if not public.is_staff() then raise exception 'Staff access required';end if;
+  if payload->>'category' not in ('Strength','Yoga','HIIT','Cardio','Dance','Mobility','Other') then raise exception 'Select a valid class category';end if;
   payload:=jsonb_set(payload,'{description}',to_jsonb(coalesce(payload->>'description','')));
+  if nullif(payload->>'id','') is null then
+   insert into public."ClassType"("className",category,fee,description,"defaultCapacity")
+   values(trim(payload->>'name'),payload->>'category',(payload->>'fee')::numeric,trim(payload->>'description'),(payload->>'default_capacity')::int)
+   returning "classID" into rid;
+  else
+   update public."ClassType"
+   set "className"=trim(payload->>'name'),category=payload->>'category',fee=(payload->>'fee')::numeric,description=trim(payload->>'description'),"defaultCapacity"=(payload->>'default_capacity')::int
+   where "classID"=(payload->>'id')::uuid and not archived
+   returning "classID" into rid;
+   if rid is null then raise exception 'Class type not found';end if;
+  end if;
+  return jsonb_build_object('id',rid);
+ end if;
+ if action='delete_class_type' then
+  if not public.is_staff() then raise exception 'Staff access required';end if;
+  if exists(select 1 from public.class_schedules where class_id=(payload->>'id')::uuid and status='Active' and starts_at>now()) then
+   raise exception 'Delete all upcoming active classes before deleting this class type';
+  end if;
+  update public."ClassType" set archived=true where "classID"=(payload->>'id')::uuid and not archived;
+  if not found then raise exception 'Class type unavailable';end if;
+  return jsonb_build_object('id',(payload->>'id')::uuid);
  end if;
  if action in ('update_profile','set_measurements') and public.profile_role()='member' then
   w:=nullif(payload->>'weight','')::numeric;h:=nullif(payload->>'height','')::numeric;

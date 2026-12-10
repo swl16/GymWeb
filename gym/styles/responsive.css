@@ -370,6 +370,30 @@
     grid-template-columns: 1fr;
     gap: 18px;
   }
+  .class-type-grid,
+  .class-type-hero {
+    grid-template-columns: 1fr;
+  }
+  .class-type-catalog-tools {
+    flex-direction: column;
+  }
+  .all-classes-section .filter-row {
+    flex-direction: column;
+  }
+  .date-tabs {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  .class-type-hero-picture {
+    height: 240px;
+  }
+  .class-details {
+    grid-template-columns: 1fr;
+  }
+  .class-details-picture {
+    height: 240px;
+  }
   .class-photo,
   .class-grid .class-card:last-child:nth-child(odd) .class-photo {
     height: 190px;

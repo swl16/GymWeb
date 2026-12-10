@@ -32,6 +32,8 @@ export function classTypeErrors(p) {
   const errors = {};
   if (!p.name?.trim() || p.name.length > 100)
     errors.name = 'Enter a class name (up to 100 characters).';
+  if (!validClassCategory(p.category))
+    errors.category = 'Select a valid class category.';
   if ((p.description || '').length > 255)
     errors.description = 'Description can contain up to 255 characters.';
   if (
@@ -46,3 +48,5 @@ export function classTypeErrors(p) {
     errors.default_capacity = 'Enter a whole capacity of at least 1.';
   return errors;
 }
+import { validClassCategory } from './class-category.mjs';
+

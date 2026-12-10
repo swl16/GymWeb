@@ -4,9 +4,11 @@ import Button from '@/components/ui/Button';
 import { table } from '@/components/ui/DataTable';
 import { useGym } from '@/features/app/GymProvider';
 import ClassCard from '@/features/classes/ClassCard';
+import ClassTypeCard from '@/features/classes/ClassTypeCard';
 import { date, time } from '@/lib/domain/format';
 import { money } from '@/lib/validation.mjs';
 import { Pencil, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import ClassTypesPanel from './ClassTypesPanel';
 /** ClassesPage UI: one screen per file; shared state is accessed through useGym. */
 export default function ClassesPage() {
@@ -14,8 +16,6 @@ export default function ClassesPage() {
     data,
     search,
     setSearch,
-    filter,
-    setFilter,
     open,
     confirm,
     staff,
@@ -24,7 +24,37 @@ export default function ClassesPage() {
     upcoming,
     trainerClasses,
   } = useGym();
+  const [classDate, setClassDate] = useState('');
+  const weekDates = useMemo(() => {
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kuala_Lumpur',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date();
+      date.setDate(date.getDate() + index);
+      return {
+        value: formatter.format(date),
+        label: new Intl.DateTimeFormat('en-MY', {
+          timeZone: 'Asia/Kuala_Lumpur',
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+        }).format(date),
+      };
+    });
+  }, []);
+  const malaysiaDate = (value: string) =>
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kuala_Lumpur',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date(value));
   const classCard = (c: any) => <ClassCard key={c.id} schedule={c} />;
+  const classTypes = data.class_types.filter((type) => !type.archived);
   return (
     <>
       {staff && <ClassTypesPanel />}
@@ -101,15 +131,53 @@ export default function ClassesPage() {
         </section>
       ) : (
         <>
-          <div className="filter-row">
-            <div className="tabs">
-              {['All classes', 'Strength', 'Yoga', 'HIIT'].map((t) => (
+          <section className="class-types-section">
+            <div className="section-heading">
+              <div>
+                <h2>Signature Classes</h2>
+                <p>Explore fun, high-energy classes.</p>
+              </div>
+              {classTypes.length > 0 && (
                 <Button
-                  className={filter === t ? 'selected' : ''}
-                  key={t}
-                  onClick={() => setFilter(t)}
+                  variant="secondary"
+                  onClick={() => open('class-type-catalog')}
                 >
-                  {t}
+                  View all
+                </Button>
+              )}
+            </div>
+            <div className="class-type-grid">
+              {classTypes.slice(0, 6).map((classType) => (
+                <ClassTypeCard key={classType.id} classType={classType} />
+              ))}
+            </div>
+            {!classTypes.length && (
+              <div className="empty">New class types are on their way.</div>
+            )}
+          </section>
+
+          <section className="all-classes-section">
+            <div className="section-heading">
+              <div>
+                <h2>Explore All Classes Schedule</h2>
+                <p>Browse every available session.</p>
+              </div>
+            </div>
+          <div className="filter-row">
+            <div className="date-tabs" aria-label="Filter classes by date">
+              <Button
+                className={!classDate ? 'selected' : ''}
+                onClick={() => setClassDate('')}
+              >
+                All
+              </Button>
+              {weekDates.map((item) => (
+                <Button
+                  key={item.value}
+                  className={classDate === item.value ? 'selected' : ''}
+                  onClick={() => setClassDate(item.value)}
+                >
+                  {item.label}
                 </Button>
               ))}
             </div>
@@ -125,17 +193,27 @@ export default function ClassesPage() {
             {upcoming
               .filter(
                 (c: any) =>
-                  (filter === 'All classes' ||
-                    c.name.toLowerCase().includes(filter.toLowerCase())) &&
+                  (!classDate || malaysiaDate(c.starts_at) === classDate) &&
                   (c.name + ' ' + c.trainer).toLowerCase().includes(search.toLowerCase()),
               )
               .map(classCard)}
           </div>
-          {!upcoming.length && <div className="empty">New classes are on their way.</div>}
+          {!upcoming.filter(
+            (c: any) =>
+              (!classDate || malaysiaDate(c.starts_at) === classDate) &&
+              (c.name + ' ' + c.trainer)
+                .toLowerCase()
+                .includes(search.toLowerCase()),
+          ).length && (
+            <div className="empty">
+              Oops! No classes are available for this date.
+            </div>
+          )}
           <div className="notice">
             Confirm your class choice to reserve a slot, then review the invoice and
             choose a payment method. Cash payments are verified at the front desk.
           </div>
+          </section>
         </>
       )}
     </>

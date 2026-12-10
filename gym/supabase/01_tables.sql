@@ -65,6 +65,7 @@ create table public."FitnessLog" (
 create table public."ClassSchedule" (
   "scheduleID" uuid default gen_random_uuid() not null,
   "classNameSnapshot" text not null,
+  description text default ''::text not null,
   "startsAt" timestamp with time zone not null,
   "endsAt" timestamp with time zone not null,
   "trainerNameSnapshot" text not null,
@@ -162,6 +163,7 @@ create table public."GymAttendance" (
 create table public."ClassType" (
   "classID" uuid default gen_random_uuid() not null,
   "className" text not null,
+  category text default 'Other'::text not null,
   "fee" numeric(10,2) not null,
   "description" text default ''::text not null,
   "defaultCapacity" integer not null,

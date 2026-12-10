@@ -91,7 +91,6 @@ export default function FormFields({
                     class_id: e.target.value,
                     ...(selected
                       ? {
-                          name: selected.name,
                           fee: selected.fee,
                           capacity: selected.default_capacity,
                         }

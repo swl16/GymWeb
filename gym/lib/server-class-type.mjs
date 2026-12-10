@@ -11,7 +11,7 @@ export async function saveClassTypePicture(db, user, form) {
   if (permission.error || !permission.data)
     return { status: 403, body: { error: 'Staff access required.' } };
   const payload = Object.fromEntries(
-    ['id', 'name', 'fee', 'description', 'default_capacity'].map((k) => [
+    ['id', 'name', 'category', 'fee', 'description', 'default_capacity'].map((k) => [
       k,
       String(form.get(k) || ''),
     ]),

@@ -45,6 +45,7 @@ export const erdNames = {
     columns: {
       id: "classID",
       name: "className",
+      category: "category",
       default_capacity: "defaultCapacity",
       image_path: "imagePath",
     },
@@ -53,6 +54,7 @@ export const erdNames = {
     table: "ClassSchedule",
     columns: {
       id: "scheduleID",
+      description: "description",
       class_id: "classID",
       trainer_id: "trainerID",
       schedule_date: "scheduleDate",

@@ -7,16 +7,19 @@ export default function ClassPicture({
   ...props
 }: {
   imagePath?: string | null;
-  name: string;
+  name?: string | null;
   className?: string;
 }) {
+  const classNameLabel = name?.trim() || 'Class';
   const fallback =
-    '/images/' + (name.toLowerCase().includes('yoga') ? 'yoga' : 'strength') + '.jpg';
+    '/images/' +
+    (classNameLabel.toLowerCase().includes('yoga') ? 'yoga' : 'strength') +
+    '.jpg';
   return (
     <img
       key={imagePath || fallback}
       src={classPictureUrl(imagePath) || fallback}
-      alt={name + ' class'}
+      alt={classNameLabel + ' class'}
       {...props}
       onError={(event) => {
         if (event.currentTarget.dataset.fallback) return;

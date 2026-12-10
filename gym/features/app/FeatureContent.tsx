@@ -10,8 +10,11 @@ import StaffProfilePage from "@/features/admin/StaffProfilePage";
 import StaffManagementPage from "@/features/admin/StaffManagementPage";
 import AttendanceScanner from "@/features/bookings/AttendanceScanner";
 import BookingDetails from "@/features/bookings/BookingDetails";
+import ClassDetails from "@/features/classes/ClassDetails";
 import ClassForm from "@/features/classes/ClassForm";
 import ClassTypeForm from "@/features/classes/ClassTypeForm";
+import ClassTypeDetails from "@/features/classes/ClassTypeDetails";
+import ClassTypeCatalog from "@/features/classes/ClassTypeCatalog";
 import MeasurementsForm from "@/features/fitness/MeasurementsForm";
 import WeeklyTargetForm from "@/features/fitness/WeeklyTargetForm";
 import FitnessForm from "@/features/fitness/FitnessForm";
@@ -63,8 +66,17 @@ export default function FeatureContent({ type }: { type: string }) {
     case "class-type":
       content = <ClassTypeForm />;
       break;
+    case "class-type-details":
+      content = <ClassTypeDetails />;
+      break;
+    case "class-type-catalog":
+      content = <ClassTypeCatalog />;
+      break;
     case "class":
       content = <ClassForm />;
+      break;
+    case "class-details":
+      content = <ClassDetails />;
       break;
     case "measurements":
       content = <MeasurementsForm />;
@@ -113,6 +125,20 @@ export default function FeatureContent({ type }: { type: string }) {
               { ...modal?.p, confirm: true },
               "Action completed successfully.",
             );
+          }}
+        />
+      );
+      break;
+    case "discard-changes":
+      content = (
+        <ConfirmDialog
+          title="Discard your changes?"
+          detail="Your unsaved changes will be lost."
+          busy={busy}
+          onCancel={() => setModal(null)}
+          onConfirm={() => {
+            modal?.onDiscard();
+            setModal(null);
           }}
         />
       );

@@ -1,5 +1,5 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useGym } from '@/features/app/GymProvider';
 import EntityForm from '@/features/forms/EntityForm';
 import { formDefs } from '@/features/forms/field-definitions';
@@ -8,10 +8,41 @@ import { classTypeErrors, pictureFileError } from '@/lib/domain/class-picture.mj
 import ClassTypePictureField from './ClassTypePictureField';
 /** Class type editing owns its multipart request; image bytes never enter shared gym state. */
 export default function ClassTypeForm() {
-  const { values, errors, setErrors, setModal, load, notify, setBusy } = useGym();
+  const {
+    values,
+    errors,
+    setErrors,
+    setModal,
+    load,
+    notify,
+    setBusy,
+    setDirtyForm,
+  } = useGym();
   const [file, setFile] = useState<File | null>(null),
     [removed, setRemoved] = useState(false),
     [saving, setSaving] = useState(false);
+  const initialValues = useRef(
+    JSON.stringify({
+      name: values.name || '',
+      category: values.category || '',
+      description: values.description || '',
+      fee: values.fee ?? '',
+      default_capacity: values.default_capacity ?? '',
+    }),
+  );
+  const currentValues = JSON.stringify({
+    name: values.name || '',
+    category: values.category || '',
+    description: values.description || '',
+    fee: values.fee ?? '',
+    default_capacity: values.default_capacity ?? '',
+  });
+  const dirty = currentValues !== initialValues.current || Boolean(file) || removed;
+
+  useEffect(() => {
+    setDirtyForm(dirty);
+    return () => setDirtyForm(false);
+  }, [dirty, setDirtyForm]);
   function choose(next: File) {
     const error = pictureFileError(next);
     setErrors({ ...errors, picture: error });
@@ -38,7 +69,14 @@ export default function ClassTypeForm() {
       } = await sb.auth.getSession();
       if (!session) throw Error('Please sign in.');
       const form = new FormData();
-      for (const key of ['id', 'name', 'description', 'fee', 'default_capacity'])
+      for (const key of [
+        'id',
+        'name',
+        'category',
+        'description',
+        'fee',
+        'default_capacity',
+      ])
         form.set(key, String(values[key] ?? ''));
       if (file) form.set('picture', file);
       else if (removed) form.set('remove_picture', 'true');
@@ -55,6 +93,7 @@ export default function ClassTypeForm() {
         return;
       }
       await load(session);
+      setDirtyForm(false);
       notify('Class type saved.');
       setModal(null);
     } catch (error: any) {
@@ -71,6 +110,7 @@ export default function ClassTypeForm() {
       fields={formDefs['class-type']}
       onSubmit={save}
       submitting={saving}
+      onCancel={() => setModal(null)}
       afterFields={
         <ClassTypePictureField
           file={file}

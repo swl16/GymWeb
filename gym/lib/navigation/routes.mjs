@@ -32,7 +32,22 @@ export const formRoutes = {
   profile: ["/workspace/profile/edit", "Edit profile", "profile"],
   plan: ["/workspace/plans/edit", "Membership plan", "plans"],
   "class-type": ["/workspace/classes/type", "Class type", "classes"],
+  "class-type-details": [
+    "/workspace/classes/types/details",
+    "Class type details",
+    "classes",
+  ],
+  "class-type-catalog": [
+    "/workspace/classes/types",
+    "All class types",
+    "classes",
+  ],
   class: ["/workspace/classes/edit", "Class schedule", "classes"],
+  "class-details": [
+    "/workspace/classes/details",
+    "Class details",
+    "classes",
+  ],
   trainer: ["/workspace/trainers/new", "Add trainer", "trainers"],
   checkout: ["/workspace/payments/checkout", "Invoice and payment", "payments"],
   "add-card": [
@@ -51,6 +66,7 @@ export const popupTypes = new Set([
   "measurements",
   "weekly-target",
   "sign-in-required",
+  "discard-changes",
 ]);
 const staffOnly = new Set([
   "plan",
@@ -142,7 +158,10 @@ export function routeValues(type, query, data, user) {
   const collections = {
     plan: "membership_plans",
     class: "class_schedules",
+    "class-details": "class_schedules",
     "class-type": "class_types",
+    "class-type-details": "class_types",
+    "class-type-catalog": "class_types",
     booking: "class_bookings",
     receipt: "payments",
   };
@@ -160,6 +179,8 @@ export function routeValues(type, query, data, user) {
   const collection = collections[type];
   if (collection && id) {
     const row = data[collection]?.find((record) => record.id === id);
+    if (type === "class-details")
+      return { values: row || {}, missing: false };
     return { values: row || {}, missing: !row };
   }
   if (type === "booking" || type === "receipt")

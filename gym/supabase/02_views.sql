@@ -91,7 +91,8 @@ create view public."class_types" with(security_invoker=true) as
     fee,
     description,
     "defaultCapacity" AS default_capacity,
-    archived
+    archived,
+    category
    FROM "ClassType";
 
 create view public."class_bookings" with(security_invoker=true) as
@@ -178,5 +179,6 @@ create view public."class_schedules" with(security_invoker=true) as
     "scheduleDate" AS schedule_date,
     "startTime" AS start_time,
     "endTime" AS end_time,
-    "currentBooked" AS current_booked
+    "currentBooked" AS current_booked,
+    description
    FROM "ClassSchedule";
