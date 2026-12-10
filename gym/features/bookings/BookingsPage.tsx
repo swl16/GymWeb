@@ -32,8 +32,27 @@ export default function BookingsPage() {
           ops
             ? ['Member', 'Class', 'Session', 'Status', 'Attendance']
             : ['Class', 'Session', 'Fee', 'Status', 'Action'],
-          (trainer ? trainerBookings : staff ? data.class_bookings : bookings).map(
-            (b: any) => {
+          (trainer ? trainerBookings : staff ? data.class_bookings : bookings)
+            .toSorted((a: any, b: any) => {
+              const aSchedule = data.class_schedules.find(
+                (schedule: any) => schedule.id === a.schedule_id,
+              );
+              const bSchedule = data.class_schedules.find(
+                (schedule: any) => schedule.id === b.schedule_id,
+              );
+              const aCancelled = a.status === 'Cancelled';
+              const bCancelled = b.status === 'Cancelled';
+              const aPast =
+                !aSchedule || new Date(aSchedule.starts_at).getTime() <= Date.now();
+              const bPast =
+                !bSchedule || new Date(bSchedule.starts_at).getTime() <= Date.now();
+
+              if (aCancelled !== bCancelled)
+                return Number(aCancelled) - Number(bCancelled);
+              if (aPast !== bPast) return Number(aPast) - Number(bPast);
+              return 0;
+            })
+            .map((b: any) => {
               const c = data.class_schedules.find((c: any) => c.id === b.schedule_id);
               return ops
                 ? [
@@ -98,10 +117,9 @@ export default function BookingsPage() {
                       </div>
                     ) : (
                       '—'
-                    ),
+                      ),
                   ];
-            },
-          ),
+            }),
           'No bookings yet. Explore classes to find your first session.',
         )}
       </section>
