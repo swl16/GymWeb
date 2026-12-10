@@ -1138,3 +1138,22 @@ revoke all on function public.write_separate_profile() from public,anon,authenti
 revoke all on function public.sync_trainer_name_snapshot() from public,anon,authenticated,service_role;
 
 revoke all on function pulse_private.record_booking_attendance(uuid,text) from public,anon,authenticated,service_role;
+
+alter table public."TrainerAttendance" enable row level security;
+revoke all on public."TrainerAttendance" from public, anon, authenticated;
+grant select on public."TrainerAttendance" to authenticated;
+grant all on public."TrainerAttendance" to service_role;
+create policy trainer_attendance_read on public."TrainerAttendance" for select to authenticated
+  using (exists(select 1 from public.profiles where id=(select auth.uid()) and account_status='Active') and ("trainerID"=(select auth.uid()) or public.is_staff()));
+revoke all on function pulse_private.record_trainer_attendance(uuid,text) from public,anon,authenticated;
+grant usage on schema pulse_private to authenticated;
+grant execute on function pulse_private.record_trainer_attendance(uuid,text) to authenticated;
+revoke all on function public.record_trainer_attendance(uuid,text) from public,anon,authenticated;
+grant execute on function public.record_trainer_attendance(uuid,text) to authenticated;
+
+revoke all on function pulse_private.staff_booking_attendance(uuid,text) from public,anon,authenticated;
+revoke all on function pulse_private.inspect_booking_pass(uuid) from public,anon,authenticated;
+grant usage on schema pulse_private to authenticated;
+grant execute on function pulse_private.staff_booking_attendance(uuid,text), pulse_private.inspect_booking_pass(uuid) to authenticated;
+revoke all on function public.inspect_booking_pass(uuid), public.staff_booking_attendance(uuid,text) from public,anon,authenticated;
+grant execute on function public.inspect_booking_pass(uuid), public.staff_booking_attendance(uuid,text) to authenticated;

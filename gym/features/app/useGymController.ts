@@ -7,7 +7,12 @@ import { roomNumber } from "@/lib/domain/schedule-room.mjs";
 import { sb } from "@/lib/api/browser-client";
 import { requestJson } from "@/lib/api/request";
 import { localInput } from "@/lib/domain/format";
-import { emptyData, type GymData, type Profile } from "@/lib/domain/models";
+import {
+  emptyData,
+  type GymData,
+  type Profile,
+  type AttendancePassDetails,
+} from "@/lib/domain/models";
 import { klNow } from "@/lib/validation.mjs";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -317,17 +322,14 @@ export default function useGymController() {
     } = await sb!.auth.getSession();
     if (!s) throw Error("Please sign in.");
     const assignment = p.mode === "assignment";
-    const r = await fetch(
-      assignment ? "/api/payments" : "/api/checkout",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + s.access_token,
-        },
-        body: JSON.stringify(p),
+    const r = await fetch(assignment ? "/api/payments" : "/api/checkout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + s.access_token,
       },
-    );
+      body: JSON.stringify(p),
+    });
     const result = await r.json();
     if (!r.ok)
       throw Object.assign(Error(result.error), { fields: result.errors });
@@ -428,23 +430,40 @@ export default function useGymController() {
       },
     );
   }
+  async function lookupPass(token: string) {
+    return requestJson<AttendancePassDetails>("/api/attendance", {
+      action: "lookup",
+      token,
+    });
+  }
+  async function refreshAttendance(result: AttendancePassDetails) {
+    const session = await sb!.auth.getSession();
+    if (session.data.session) await load(session.data.session);
+    return result;
+  }
   async function redeemPass(token: string, direction = "in") {
-    if (!user) throw Error("Please sign in.");
-    const result = await requestJson<{
-      message: string;
-    }>("/api/attendance", {
+    const result = await requestJson<AttendancePassDetails>("/api/attendance", {
       action: "redeem",
       token,
       direction,
     });
-    const session = await sb!.auth.getSession();
-    if (session.data.session) await load(session.data.session);
+    return refreshAttendance(result);
+  }
+  async function checkoutBooking(bookingId: string) {
+    const result = await requestJson<AttendancePassDetails>("/api/attendance", {
+      action: "checkout",
+      booking_id: bookingId,
+    });
+    await refreshAttendance(result);
+    notify(result.message || "Class check-out recorded.");
     return result;
   }
   return {
     exportReport,
     getBookingPass,
     redeemPass,
+    lookupPass,
+    checkoutBooking,
     data,
     setData,
     user,

@@ -89,7 +89,7 @@ export default function BookingsPage() {
                               'cancel_booking',
                               { id: b.id },
                               'Cancel your booking?',
-                              'Cancellation is available at least 24 hours before the session. Verified payments remain in your history; contact the front desk about a refund.',
+                              'Cancellation is available at least 24 hours before the session. Verified payments remain in your history. Contact the front desk about a refund.',
                             )
                           }
                         >

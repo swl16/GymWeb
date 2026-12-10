@@ -22,6 +22,7 @@ export async function GET(request: Request) {
       "class_schedules",
       "class_bookings",
       "gym_attendance",
+      "trainer_attendance",
       "payments",
       "fitness_logs",
       "saved_cards",
@@ -56,6 +57,28 @@ export async function POST(request: Request) {
   try {
     const { db, user, profile } = await authenticated(request);
     const { action, payload } = await request.json();
+    if (action === "trainer_attendance") {
+      if (profile.role !== "trainer")
+        return Response.json(
+          { error: "Trainer access required." },
+          { status: 403 },
+        );
+      if (
+        !payload ||
+        !["in", "out"].includes(payload.direction) ||
+        typeof payload.schedule_id !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          payload.schedule_id,
+        )
+      )
+        throw Error("Select your class and a valid check-in/check-out action.");
+      const { data, error } = await db.rpc("record_trainer_attendance", {
+        schedule: payload.schedule_id,
+        direction: payload.direction,
+      });
+      if (error) throw error;
+      return Response.json({ data, message: "Trainer attendance recorded." });
+    }
     if (action === "update_profile" && profile.role !== "member") {
       const contact = {
         ...profile,
@@ -63,7 +86,10 @@ export async function POST(request: Request) {
         username: profile.username,
         gender: profile.gender,
       };
-      const errors = profile.role === 'staff' ? validateStaffUpdate(contact) : validateTrainer(contact);
+      const errors =
+        profile.role === "staff"
+          ? validateStaffUpdate(contact)
+          : validateTrainer(contact);
       if (Object.keys(errors).length)
         return Response.json(
           { error: "Check your profile details.", errors },

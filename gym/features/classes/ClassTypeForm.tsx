@@ -38,7 +38,7 @@ export default function ClassTypeForm() {
       } = await sb.auth.getSession();
       if (!session) throw Error('Please sign in.');
       const form = new FormData();
-      for (const key of ['id', 'name', 'description', 'fee', 'default_capacity'])
+      for (const key of ['id', 'name', 'category', 'description', 'fee', 'default_capacity'])
         form.set(key, String(values[key] ?? ''));
       if (file) form.set('picture', file);
       else if (removed) form.set('remove_picture', 'true');

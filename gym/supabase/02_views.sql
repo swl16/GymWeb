@@ -91,7 +91,8 @@ create view public."class_types" with(security_invoker=true) as
     fee,
     description,
     "defaultCapacity" AS default_capacity,
-    archived
+    archived,
+    category
    FROM "ClassType";
 
 create view public."class_bookings" with(security_invoker=true) as

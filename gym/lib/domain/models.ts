@@ -1,10 +1,10 @@
 /** Shared database contracts. Passwords and full card credentials never belong in these records. */
-export type Role = 'member' | 'staff' | 'trainer';
+export type Role = "member" | "staff" | "trainer";
 export interface Profile {
   id: string;
   username: string;
   name: string;
-  gender: 'M' | 'F';
+  gender: "M" | "F";
   date_of_birth: string | null;
   age: number | null;
   phone: string;
@@ -13,7 +13,7 @@ export interface Profile {
   height?: number | null;
   weight?: number | null;
   weekly_target_minutes?: number | null;
-  account_status?: 'Active' | 'Suspended';
+  account_status?: "Active" | "Suspended";
 }
 export interface MembershipPlan {
   id: string;
@@ -33,6 +33,7 @@ export interface Subscription {
   status: string;
 }
 export interface ClassType {
+  category?: string;
   image_path?: string | null;
   id: string;
   name: string;
@@ -63,8 +64,15 @@ export interface Booking {
   status: string;
   attended: boolean;
 }
+export interface TrainerAttendance {
+  id: string;
+  trainer_id: string;
+  schedule_id: string;
+  check_in: string;
+  check_out: string | null;
+}
 export interface Attendance {
-  attendance_type?: 'Gym' | 'Class';
+  attendance_type?: "Gym" | "Class";
   id: string;
   user_id: string;
   booking_id?: string | null;
@@ -106,6 +114,7 @@ export interface FitnessLog {
   bmi: number | null;
 }
 export interface SavedCard {
+  provider_method_id?: string;
   id: string;
   user_id: string;
   holder: string;
@@ -118,7 +127,7 @@ export interface TrainerRecord {
   trainer_id: string;
   username: string;
   trainer_name: string;
-  gender: 'M' | 'F';
+  gender: "M" | "F";
   phone_no: string;
   email: string;
 }
@@ -126,7 +135,7 @@ export interface StaffRecord {
   staff_id: string;
   username: string;
   staff_name: string;
-  gender: 'M' | 'F';
+  gender: "M" | "F";
   phone_no: string;
   email: string;
 }
@@ -139,7 +148,7 @@ export interface DeletedMemberAccount {
   id: string;
   username: string;
   name: string;
-  membership_type: 'Member' | 'Normal user';
+  membership_type: "Member" | "Normal user";
   deleted_at: string;
 }
 export interface GymData {
@@ -152,6 +161,7 @@ export interface GymData {
   class_schedules: ClassSchedule[];
   class_bookings: Booking[];
   gym_attendance: Attendance[];
+  trainer_attendance?: TrainerAttendance[];
   payments: Payment[];
   fitness_logs: FitnessLog[];
   saved_cards: SavedCard[];
@@ -175,6 +185,7 @@ export function emptyData(): GymData {
     class_schedules: [],
     class_bookings: [],
     gym_attendance: [],
+    trainer_attendance: [],
     payments: [],
     fitness_logs: [],
     saved_cards: [],
@@ -182,4 +193,25 @@ export function emptyData(): GymData {
     staff: [],
     booking_passes: [],
   };
+}
+
+/** Live staff-only QR inspection response; never embedded into a QR code. */
+export interface AttendancePassDetails {
+  booking_id: string;
+  member_id: string;
+  member_name: string;
+  username: string;
+  class_name: string;
+  schedule_id: string;
+  starts_at: string;
+  ends_at: string;
+  room: string;
+  booking_status: string;
+  class_status: string;
+  check_in: string | null;
+  check_out: string | null;
+  attendance_status: string;
+  can_check_in: boolean;
+  can_check_out: boolean;
+  message?: string;
 }
