@@ -13,12 +13,15 @@ export default function ClassCard({ schedule: c }: { schedule: any }) {
   const { data, busy, open, purchase, trainer, bookings } = useGym();
   const detailsUrl = formUrl('class-details', { id: c.id });
   const b = bookings.find(
-      (b: any) => b.schedule_id === c.id && ['Booked', 'Pending'].includes(b.status),
+      (b: any) =>
+        b.schedule_id === c.id && ["Booked", "Pending"].includes(b.status),
     ),
     filled = Number(
-      data.class_availability?.find((a: any) => a.schedule_id === c.id)?.reserved ??
+      data.class_availability?.find((a: any) => a.schedule_id === c.id)
+        ?.reserved ??
         data.class_bookings.filter(
-          (b: any) => b.schedule_id === c.id && ['Booked', 'Pending'].includes(b.status),
+          (b: any) =>
+            b.schedule_id === c.id && ["Booked", "Pending"].includes(b.status),
         ).length,
     );
   const durationMinutes = Math.round(
@@ -36,7 +39,9 @@ export default function ClassCard({ schedule: c }: { schedule: any }) {
       <div className="class-photo">
         <ClassPicture
           name={c.name}
-          imagePath={data.class_types.find((t) => t.id === c.class_id)?.image_path}
+          imagePath={
+            data.class_types.find((t) => t.id === c.class_id)?.image_path
+          }
         />
         <span className="photo-tag">
           {data.class_types.find((type) => type.id === c.class_id)?.name ||
@@ -48,9 +53,9 @@ export default function ClassCard({ schedule: c }: { schedule: any }) {
         <div className="class-date">
           <CalendarDays size={13} />
           {date(c.starts_at, {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short',
+            weekday: "short",
+            day: "numeric",
+            month: "short",
           })}
           <span>•</span>
           {time(c.starts_at)}
@@ -71,17 +76,20 @@ export default function ClassCard({ schedule: c }: { schedule: any }) {
             onClick={(event) => {
               event.stopPropagation();
               b
-                ? open('purchase-review', { payment_type: 'Class', target_id: b.id })
-                : purchase('book', { schedule_id: c.id });
-            }}
+                ? open("purchase-review", {
+                    payment_type: "Class",
+                    target_id: b.id,
+                  })
+                : purchase("book", { schedule_id: c.id })
+            }
           >
-            {b?.status === 'Booked'
-              ? 'Booked'
+            {b?.status === "Booked"
+              ? "Booked"
               : b
-                ? 'Book class'
+                ? "Book class"
                 : filled >= c.capacity
-                  ? 'Full'
-                  : 'Book class'}
+                  ? "Full"
+                  : "Book class"}
             {!b && <ArrowUpRight size={15} />}
           </Button>
         </div>

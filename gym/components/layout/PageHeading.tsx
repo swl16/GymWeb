@@ -50,7 +50,7 @@ export default function PageHeading() {
             <Plus size={16} />
             Add trainer
           </Button>
-        ) : view === 'attendance' ? (
+        ) : view === 'attendance' && staff ? (
           <Button className="primary" onClick={() => open('scanner')}>
             <CalendarDays size={16} />
             Scan attendance QR

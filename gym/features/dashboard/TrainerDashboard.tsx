@@ -50,7 +50,7 @@ export default function TrainerDashboard() {
               <h2>Your coaching schedule</h2>
               <p>Only sessions assigned to your trainer account appear here.</p>
             </div>
-            <Button className="text-button" onClick={() => navigate('bookings')}>
+            <Button className="text-button" onClick={() => navigate('attendance')}>
               Class attendance
               <ArrowRight size={15} />
             </Button>

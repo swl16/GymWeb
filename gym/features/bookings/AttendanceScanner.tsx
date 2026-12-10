@@ -1,17 +1,21 @@
-'use client';
-import Button from '@/components/ui/Button';
-import { useGym } from '@/features/app/GymProvider';
-import { parsePass } from '@/lib/domain/attendance.mjs';
-import { Camera, CheckCircle2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-/** SCANNER UI: explicit camera start, manual fallback, device cleanup and server-enforced redemption. */
+"use client";
+import Button from "@/components/ui/Button";
+import Badge from "@/components/ui/Badge";
+import { useGym } from "@/features/app/GymProvider";
+import { parsePass } from "@/lib/domain/attendance.mjs";
+import type { AttendancePassDetails } from "@/lib/domain/models";
+import { date, time } from "@/lib/domain/format";
+import { Camera, CheckCircle2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+/** Inspect a live pass before explicitly recording attendance; stop camera tracks on every exit. */
 export default function AttendanceScanner() {
-  const { redeemPass, ops } = useGym();
-  const [direction, setDirection] = useState('in');
-  const [value, setValue] = useState(''),
-    [error, setError] = useState(''),
-    [result, setResult] = useState(''),
-    [busy, setBusy] = useState(false),
+  const { lookupPass, redeemPass } = useGym();
+  const [value, setValue] = useState(""),
+    [token, setToken] = useState("");
+  const [error, setError] = useState(""),
+    [result, setResult] = useState("");
+  const [details, setDetails] = useState<AttendancePassDetails | null>(null);
+  const [busy, setBusy] = useState(false),
     [camera, setCamera] = useState(false);
   const video = useRef<HTMLVideoElement>(null),
     controls = useRef<{ stop: () => void } | null>(null),
@@ -24,31 +28,62 @@ export default function AttendanceScanner() {
       controls.current?.stop();
     };
   }, []);
-  async function redeem(raw: string) {
+  function clear() {
+    setDetails(null);
+    setToken("");
+    setError("");
+    setResult("");
+  }
+  async function inspect(raw: string) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
-    setError('');
-    setResult('');
+    clear();
     controls.current?.stop();
     setCamera(false);
     try {
-      const token = parsePass(raw);
-      const response = await redeemPass(token, direction);
-      if (mounted.current) setResult(response.message);
+      const pass = parsePass(raw),
+        response = await lookupPass(pass);
+      if (mounted.current) {
+        setDetails(response);
+        setToken(pass);
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to check in.');
+      if (mounted.current)
+        setError(e instanceof Error ? e.message : "Unable to read this pass.");
+    } finally {
+      if (mounted.current) setBusy(false);
+      lock.current = false;
+    }
+  }
+  async function record(direction: "in" | "out") {
+    if (lock.current || !token) return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    setResult("");
+    try {
+      const response = await redeemPass(token, direction);
+      if (mounted.current) {
+        setDetails(response);
+        setResult(response.message || "Attendance recorded.");
+      }
+    } catch (e) {
+      if (mounted.current)
+        setError(
+          e instanceof Error ? e.message : "Unable to record attendance.",
+        );
     } finally {
       if (mounted.current) setBusy(false);
       lock.current = false;
     }
   }
   async function start() {
-    setError('');
+    clear();
     setCamera(true);
     try {
-      const { BrowserQRCodeReader } = await import('@zxing/browser');
-      if (!video.current) throw Error('Camera preview unavailable.');
+      const { BrowserQRCodeReader } = await import("@zxing/browser");
+      if (!video.current) throw Error("Camera preview unavailable.");
       const reader = new BrowserQRCodeReader();
       const nextControls = await reader.decodeFromVideoDevice(
         undefined,
@@ -56,52 +91,44 @@ export default function AttendanceScanner() {
         (scan, _error, control) => {
           if (scan && mounted.current) {
             control.stop();
-            redeem(scan.getText());
+            inspect(scan.getText());
           }
         },
       );
       if (mounted.current) controls.current = nextControls;
       else nextControls.stop();
     } catch (e) {
-      if (!mounted.current) return;
-      setCamera(false);
-      setError(
-        e instanceof Error ? e.message : 'Camera unavailable. Paste the code below.',
-      );
+      if (mounted.current) {
+        setCamera(false);
+        setError(
+          e instanceof Error
+            ? e.message
+            : "Camera unavailable. Paste the pass code below.",
+        );
+      }
     }
   }
   return (
     <div>
-      <div className="eyebrow">PULSE / ATTENDANCE</div>
+      <div className="eyebrow">PULSE / STAFF ATTENDANCE</div>
       <h2>Scan attendance QR</h2>
       <p>
-        Use the member’s booking QR code. Members can scan their own pass. Staff and
-        assigned trainers can scan member passes.
+        Scan the member’s booking QR pass, review their details, then press
+        Check in. You can also check them out after class from Attendance
+        history.
       </p>
-      <label className="stacked-field">
-        Action
-        <select
-          value={direction}
-          onChange={(e) => setDirection(e.target.value)}
-          disabled={busy || camera}
-        >
-          <option value="in">Check in</option>
-          <option value="out">Check out</option>
-        </select>
-      </label>
       <video
         ref={video}
-        className={'qr-video ' + (camera ? 'visible' : '')}
+        className={"qr-video " + (camera ? "visible" : "")}
         muted
         playsInline
       />
-      {!camera && (
+      {!camera ? (
         <Button variant="secondary" disabled={busy} onClick={start}>
           <Camera size={16} />
           Start camera
         </Button>
-      )}
-      {camera && (
+      ) : (
         <Button
           variant="secondary"
           onClick={() => {
@@ -115,7 +142,7 @@ export default function AttendanceScanner() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          redeem(value);
+          inspect(value);
         }}
       >
         <label className="stacked-field">
@@ -123,31 +150,126 @@ export default function AttendanceScanner() {
           <textarea
             value={value}
             required
+            disabled={busy || camera}
             placeholder="pulse:attendance:v1:…"
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => {
+              setValue(e.target.value);
+              clear();
+            }}
           />
         </label>
-        {error && (
-          <div className="error" role="alert">
-            {error}
-          </div>
-        )}
-        {result && (
-          <div className="checkin-success" role="status">
-            <CheckCircle2 size={22} />
-            {result}
-          </div>
-        )}
-        <div className="modal-actions">
-          <Button variant="primary" type="submit" disabled={busy}>
-            {busy
-              ? 'Checking…'
-              : direction === 'out'
-                ? 'Record check-out'
-                : 'Record check-in'}
-          </Button>
-        </div>
+        <Button variant="primary" type="submit" disabled={busy || camera}>
+          {busy ? "Loading…" : "View pass details"}
+        </Button>
       </form>
+      {error && (
+        <div className="error" role="alert">
+          {error}
+        </div>
+      )}
+      {result && (
+        <div className="checkin-success" role="status">
+          <CheckCircle2 size={22} />
+          {result}
+        </div>
+      )}
+      {details && (
+        <section
+          className="attendance-scan-result panel"
+          aria-label="Scanned booking details"
+        >
+          <div className="panel-heading">
+            <h2>{details.member_name}</h2>
+            <Badge status={details.attendance_status} />
+          </div>
+          <dl>
+            <div>
+              <dt>Username</dt>
+              <dd>{details.username}</dd>
+            </div>
+            <div>
+              <dt>Booking ID</dt>
+              <dd>{details.booking_id}</dd>
+            </div>
+            <div>
+              <dt>Class</dt>
+              <dd>{details.class_name}</dd>
+            </div>
+            <div>
+              <dt>Date</dt>
+              <dd>{date(details.starts_at)}</dd>
+            </div>
+            <div>
+              <dt>Time (Malaysia)</dt>
+              <dd>
+                {time(details.starts_at)} – {time(details.ends_at)}
+              </dd>
+            </div>
+            <div>
+              <dt>Room</dt>
+              <dd>{details.room}</dd>
+            </div>
+            <div>
+              <dt>Booking status</dt>
+              <dd>{details.booking_status}</dd>
+            </div>
+            <div>
+              <dt>Class status</dt>
+              <dd>{details.class_status}</dd>
+            </div>
+            <div>
+              <dt>Checked in</dt>
+              <dd>
+                {details.check_in
+                  ? date(details.check_in) + " · " + time(details.check_in)
+                  : "Not checked in"}
+              </dd>
+            </div>
+            <div>
+              <dt>Checked out</dt>
+              <dd>
+                {details.check_out
+                  ? date(details.check_out) + " · " + time(details.check_out)
+                  : "Not checked out"}
+              </dd>
+            </div>
+          </dl>
+          <div className="actions">
+            <Button
+              variant="primary"
+              disabled={busy || !details.can_check_in}
+              onClick={() => record("in")}
+            >
+              Check in
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={busy || !details.can_check_out}
+              onClick={() => record("out")}
+            >
+              Check out
+            </Button>
+            <Button
+              variant="text"
+              disabled={busy}
+              onClick={() => inspect(token)}
+            >
+              Refresh details
+            </Button>
+          </div>
+          {!details.check_in && !details.can_check_in && (
+            <p className="attendance-help">
+              Check-in requires a confirmed active class booking within the
+              attendance window.
+            </p>
+          )}
+          {details.check_in && !details.check_out && !details.can_check_out && (
+            <p className="attendance-help">
+              Check-out becomes available after the class finishes.
+            </p>
+          )}
+        </section>
+      )}
     </div>
   );
 }

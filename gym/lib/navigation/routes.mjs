@@ -89,6 +89,8 @@ const memberOnly = new Set([
   "purchase-review",
 ]);
 export function allowedFor(type, role) {
+  if (type === "scanner") return role === "staff";
+  if ((type === "bookings" || type === "booking") && role === "trainer") return false;
   if (staffOnly.has(type)) return role === "staff";
   if (memberOnly.has(type)) return role === "member";
   if (type === "payments") return role === "staff" || role === "member";

@@ -1,14 +1,14 @@
-'use client';
-import { useGym } from '@/features/app/GymProvider';
-import { encodePass } from '@/lib/domain/attendance.mjs';
-import QRCode from 'qrcode';
-import { useEffect, useState } from 'react';
+"use client";
+import { useGym } from "@/features/app/GymProvider";
+import { encodePass } from "@/lib/domain/attendance.mjs";
+import QRCode from "qrcode";
+import { useEffect, useState } from "react";
 /** BOOKING QR UI: opaque, owner-issued pass; the authenticated server verifies each scan. */
 export default function BookingQrPass({ bookingId }: { bookingId: string }) {
   const { getBookingPass } = useGym();
-  const [qr, setQr] = useState(''),
-    [code, setCode] = useState(''),
-    [error, setError] = useState('');
+  const [qr, setQr] = useState(""),
+    [code, setCode] = useState(""),
+    [error, setError] = useState("");
   useEffect(() => {
     let active = true;
     getBookingPass(bookingId)
@@ -17,8 +17,8 @@ export default function BookingQrPass({ bookingId }: { bookingId: string }) {
         const image = await QRCode.toDataURL(value, {
           width: 220,
           margin: 4,
-          errorCorrectionLevel: 'M',
-          color: { dark: '#000000', light: '#ffffff' },
+          errorCorrectionLevel: "M",
+          color: { dark: "#000000", light: "#ffffff" },
         });
         if (active) {
           setQr(image);
@@ -43,11 +43,11 @@ export default function BookingQrPass({ bookingId }: { bookingId: string }) {
           alt="Attendance QR code for this confirmed booking"
         />
       ) : (
-        <p>{error || 'Generating your pass…'}</p>
+        <p>{error || "Generating your pass…"}</p>
       )}
       <p>
-        Scan this pass while signed in, or show it to staff or your assigned trainer. Use
-        the Check in / Check out controls below as an alternative.
+        Show this pass to staff to check in to your class. You can check out
+        below, or ask staff to check you out after class if you forget.
       </p>
       {code && (
         <details>

@@ -15,12 +15,19 @@ export default function ClassTypesPanel() {
           <h2>Class types</h2>
           <p>Create a class type, then add its sessions below.</p>
         </div>
-        <Button variant="primary" onClick={() => open('class-type')}>
+        <Button variant="primary" onClick={() => open("class-type")}>
           Add class type
         </Button>
       </div>
       {table(
-        ['Picture', 'Class name', 'Category', 'Default fee', 'Capacity', 'Action'],
+        [
+          "Picture",
+          "Class name",
+          "Category",
+          "Default fee",
+          "Capacity",
+          "Action",
+        ],
         data.class_types
           .filter((c) => !c.archived)
           .map((c) => [
@@ -81,7 +88,7 @@ export default function ClassTypesPanel() {
               </Button>
             </div>,
           ]),
-        'No class types yet. Add your first class type.',
+        "No class types yet. Add your first class type.",
       )}
     </section>
   );

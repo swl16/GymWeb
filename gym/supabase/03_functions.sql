@@ -792,6 +792,7 @@ declare result jsonb; path text;
 begin
  if action<>'save_class_type' then return public.gym_action_v16(action,payload);end if;
  if auth.uid() is null or not public.is_staff() then raise exception 'Staff access required';end if;
+ if payload->>'category' is null or payload->>'category' not in ('Strength','Yoga','HIIT','Other') then raise exception 'Select a valid class category';end if;
  if payload ? 'image_path' then
   path:=nullif(payload->>'image_path','');
   if path is not null then
@@ -800,6 +801,7 @@ begin
   end if;
  end if;
  result:=public.gym_action_v16(action,payload);
+ update public."ClassType" set category=payload->>'category' where "classID"=(result->>'id')::uuid;
  if payload ? 'image_path' then
   update public."ClassType" set "imagePath"=path where "classID"=(result->>'id')::uuid;
  end if;
@@ -974,3 +976,82 @@ end $function$
 ;
 
 set check_function_bodies=true;
+
+-- A private writer fixes server timestamps and authorises only the assigned trainer.
+create schema if not exists pulse_private;
+create or replace function pulse_private.record_trainer_attendance(schedule uuid, direction text)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $fn$
+declare uid uuid := auth.uid(); c public."ClassSchedule"; v public."TrainerAttendance";
+begin
+  if uid is null or public.profile_role() <> 'trainer' or not exists(select 1 from public.profiles where id=uid and account_status='Active') then
+    raise exception 'Active trainer account required';
+  end if;
+  if direction is null or direction not in ('in','out') then raise exception 'Invalid attendance direction'; end if;
+  select * into c from public."ClassSchedule" where "scheduleID"=schedule for update;
+  if not found or c."trainerID" is distinct from uid then raise exception 'Only the assigned trainer can check in or out'; end if;
+  select * into v from public."TrainerAttendance" where "scheduleID"=schedule and "trainerID"=uid for update;
+  if direction='in' then
+    if v."attendanceID" is not null then return to_jsonb(v); end if;
+    if c."classStatus" <> 'Active' then raise exception 'Only active classes can be checked in'; end if;
+    if now() < c."startsAt" - interval '30 minutes' or now() >= c."endsAt" then
+      raise exception 'Check-in opens 30 minutes before class and closes when class ends';
+    end if;
+    insert into public."TrainerAttendance"("trainerID","scheduleID","checkInTime") values(uid,schedule,now()) returning * into v;
+  else
+    if v."attendanceID" is null then raise exception 'Check in before checking out'; end if;
+    if v."checkOutTime" is not null then return to_jsonb(v); end if;
+    if now() < c."endsAt" then raise exception 'Check-out is available after the class finishes'; end if;
+    update public."TrainerAttendance" set "checkOutTime"=now() where "attendanceID"=v."attendanceID" returning * into v;
+  end if;
+  return to_jsonb(v);
+end;
+$fn$;
+create or replace function public.record_trainer_attendance(schedule uuid, direction text)
+returns jsonb language sql security invoker set search_path = public, pg_temp
+as $fn$ select pulse_private.record_trainer_attendance(schedule,direction) $fn$;
+
+-- Staff-only pass inspection and assisted member attendance. QR payload remains opaque.
+create or replace function pulse_private.staff_booking_attendance(booking uuid, direction text default null)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $fn$
+declare b public.class_bookings; c public.class_schedules; v public.gym_attendance; m public.profiles; result jsonb := '{}'::jsonb;
+begin
+ if auth.uid() is null or not public.is_staff() or not exists(select 1 from public.profiles where id=auth.uid() and account_status='Active') then raise exception 'Active staff access required'; end if;
+ if direction is not null and direction not in ('in','out') then raise exception 'Choose check in or check out';end if;
+ select * into b from public.class_bookings where id=booking;
+ if not found then raise exception 'Booking unavailable';end if;
+ if direction is not null then
+   select * into c from public.class_schedules where id=b.schedule_id for update;
+   if direction='out' and now()<c.ends_at then raise exception 'Staff check-out is available after the class finishes';end if;
+   result:=pulse_private.record_booking_attendance(booking,direction);
+   if direction='in' then update public.booking_passes set redeemed_at=coalesce(redeemed_at,now()) where booking_id=booking;end if;
+ else
+   select * into c from public.class_schedules where id=b.schedule_id;
+ end if;
+ select * into m from public.profiles where id=b.user_id;
+ select * into v from public.gym_attendance where booking_id=booking;
+ return result || jsonb_build_object(
+  'booking_id',b.id,'member_id',b.user_id,'member_name',m.name,'username',m.username,
+  'class_name',c.name,'schedule_id',c.id,'starts_at',c.starts_at,'ends_at',c.ends_at,'room',c.room,
+  'booking_status',b.status,'class_status',c.status,'check_in',v.check_in,'check_out',v.check_out,
+  'attendance_status',case when v.check_out is not null then 'Checked out' when v.id is not null then 'Checked in' else 'Not checked in' end,
+  'can_check_in',v.id is null and b.status='Booked' and c.status='Active' and now()>=c.starts_at-interval '30 minutes' and now()<=c.ends_at+interval '1 hour',
+  'can_check_out',v.id is not null and v.check_out is null and now()>=c.ends_at
+ );
+end;
+$fn$;
+create or replace function pulse_private.inspect_booking_pass(pass_token uuid)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $fn$
+declare bid uuid;
+begin
+ if auth.uid() is null or not public.is_staff() then raise exception 'Staff access required';end if;
+ select booking_id into bid from public.booking_passes where token=pass_token;
+ if bid is null then raise exception 'Invalid attendance pass';end if;
+ return pulse_private.staff_booking_attendance(bid,null);
+end;
+$fn$;
+create or replace function public.inspect_booking_pass(pass_token uuid)
+returns jsonb language sql security invoker set search_path=public,pg_temp
+as $fn$ select pulse_private.inspect_booking_pass(pass_token) $fn$;
+create or replace function public.staff_booking_attendance(booking uuid, direction text)
+returns jsonb language sql security invoker set search_path=public,pg_temp
+as $fn$ select pulse_private.staff_booking_attendance(booking,direction) $fn$;

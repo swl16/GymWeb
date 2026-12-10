@@ -161,6 +161,7 @@ create table public."GymAttendance" (
 );
 
 create table public."ClassType" (
+  "category" text not null default 'Other' constraint "ClassType_category_check" check (category in ('Strength','Yoga','HIIT','Other')),
   "classID" uuid default gen_random_uuid() not null,
   "className" text not null,
   category text default 'Other'::text not null,
@@ -685,3 +686,15 @@ CREATE UNIQUE INDEX one_payment_subscription ON public."Payment" USING btree ("s
 CREATE UNIQUE INDEX unique_live_class_type ON public."ClassType" USING btree (lower("className")) WHERE (NOT archived);
 
 CREATE INDEX class_schedules_type_idx ON public."ClassSchedule" USING btree ("classID");
+
+-- Trainer teaching attendance stays separate from member GymAttendance.
+create table public."TrainerAttendance" (
+  "attendanceID" uuid primary key default gen_random_uuid(),
+  "trainerID" uuid not null references public."Trainer"("trainerID") on delete cascade,
+  "scheduleID" uuid not null references public."ClassSchedule"("scheduleID") on delete cascade,
+  "checkInTime" timestamptz not null default now(),
+  "checkOutTime" timestamptz,
+  unique ("scheduleID", "trainerID"),
+  check ("checkOutTime" is null or "checkOutTime" >= "checkInTime")
+);
+create index trainer_attendance_trainer_idx on public."TrainerAttendance"("trainerID");

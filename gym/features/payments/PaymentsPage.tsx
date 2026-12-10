@@ -211,11 +211,7 @@ export default function PaymentsPage() {
           ]),
         )}
       </section>
-      <div className="notice">
-        {assignment
-          ? "No real transaction is processed for card or e-wallet entries. Cash payments require staff verification."
-          : "Cash payments are verified by staff. Online payments activate only after provider confirmation."}
-      </div>
+      
     </>
   );
 }

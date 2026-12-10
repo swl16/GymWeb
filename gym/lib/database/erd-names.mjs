@@ -1,5 +1,9 @@
 /** Exact physical ERD names; the UI model is normalized at this single boundary. */
 export const erdNames = {
+  trainer_attendance: {
+    table: "TrainerAttendance",
+    columns: { id: "attendanceID", trainer_id: "trainerID", schedule_id: "scheduleID", check_in: "checkInTime", check_out: "checkOutTime" },
+  },
   // Read-only compatibility view; records remain in User, Staff or Trainer.
   profiles: { table: "profiles", columns: {} },
   staff: {
