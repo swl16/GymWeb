@@ -10,11 +10,15 @@ export default function TrainerAttendancePanel() {
   return (
     <>
       <section className="panel mb">
-        <h2>My class attendance</h2>
-        <p className="mb">
-          Check in when starting your class and check out after it finishes.
-          Check-in opens 30 minutes before the start time.
-        </p>
+        <div className="panel-heading">
+          <div>
+            <h2>My Class Attendance</h2>
+            <p>
+              Check in when starting your class and check out after it finishes.
+              Check-in opens 30 minutes before the start time.
+            </p>
+          </div>
+        </div>
         {table(
           ["Class", "Date / time", "Room", "My attendance"],
           trainerClasses.map((c) => [
@@ -32,8 +36,12 @@ export default function TrainerAttendancePanel() {
         )}
       </section>
       <section className="panel">
-        <h2>Members’ class attendance</h2>
-        <p className="mb">View attendance for your assigned classes.</p>
+        <div className="panel-heading">
+          <div>
+            <h2>Members’ Class Attendance</h2>
+            <p>View attendance for your assigned classes.</p>
+          </div>
+        </div>
         {table(
           ["Class", "Date / time", "Member", "Status", "Check-in", "Check-out"],
           trainerClasses.flatMap((c) =>

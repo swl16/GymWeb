@@ -39,6 +39,7 @@ export default function useGymController() {
   const previousRoute = useRef(routeKey);
   const preparedKey = useRef("");
   const liveSession = useRef<any>(null);
+  const savedForm = useRef(false);
   const [data, setData] = useState<GymData>(emptyData()),
     [user, setUser] = useState<Profile | null>(null),
     [session, setSession] = useState<any>(null),
@@ -49,6 +50,7 @@ export default function useGymController() {
     [toast, setToast] = useState(""),
     [busy, setBusy] = useState(false),
     [dirtyForm, setDirtyForm] = useState(false),
+    [formRevision, setFormRevision] = useState(0),
     [search, setSearch] = useState(""),
     [month, setMonth] = useState(klNow().slice(0, 7)),
     [filter, setFilter] = useState("All classes");
@@ -149,6 +151,11 @@ export default function useGymController() {
   function notify(s: string) {
     setToast(s);
   }
+  function completeFormSave() {
+    savedForm.current = true;
+    setFormRevision((revision) => revision + 1);
+    setDirtyForm(false);
+  }
   function prepareValues(type: string, p: any = {}) {
     return type === "class"
       ? {
@@ -214,6 +221,18 @@ export default function useGymController() {
         return;
       }
       setDialog(next);
+      return;
+    }
+    if (savedForm.current) {
+      savedForm.current = false;
+      setDialog(null);
+      setDirtyForm(false);
+      if (pageRoute.form)
+        router.push(
+          pageRoute.parent
+            ? screens[pageRoute.parent as keyof typeof screens]
+            : "/",
+        );
       return;
     }
     if (modal) {
@@ -303,6 +322,7 @@ export default function useGymController() {
         } else await load(s);
       }
       notify(message);
+      completeFormSave();
       setModal(null);
       return { id: savedId };
     } catch (e: any) {
@@ -371,6 +391,7 @@ export default function useGymController() {
     setErrors,
     setValues,
     setBusy,
+    setDirtyForm,
     setSession,
     setModal,
     completeSignIn,
@@ -512,6 +533,8 @@ export default function useGymController() {
     setBusy,
     dirtyForm,
     setDirtyForm,
+    formRevision,
+    completeFormSave,
     search,
     setSearch,
     month,

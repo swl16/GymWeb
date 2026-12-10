@@ -17,6 +17,8 @@ export default function ClassTypeForm() {
     notify,
     setBusy,
     setDirtyForm,
+    formRevision,
+    completeFormSave,
   } = useGym();
   const [file, setFile] = useState<File | null>(null),
     [removed, setRemoved] = useState(false),
@@ -37,6 +39,11 @@ export default function ClassTypeForm() {
     fee: values.fee ?? '',
     default_capacity: values.default_capacity ?? '',
   });
+  const previousRevision = useRef(formRevision);
+  if (previousRevision.current !== formRevision) {
+    previousRevision.current = formRevision;
+    initialValues.current = currentValues;
+  }
   const dirty = currentValues !== initialValues.current || Boolean(file) || removed;
 
   useEffect(() => {
@@ -93,7 +100,7 @@ export default function ClassTypeForm() {
         return;
       }
       await load(session);
-      setDirtyForm(false);
+      completeFormSave();
       notify('Class type saved.');
       setModal(null);
     } catch (error: any) {

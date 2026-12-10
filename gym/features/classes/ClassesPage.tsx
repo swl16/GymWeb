@@ -60,10 +60,15 @@ export default function ClassesPage() {
       {staff && <ClassTypesPanel />}
       {trainer ? (
         <section className="panel">
-          <p className="mb">
-            Sessions are ordered by date and start time (Malaysia time). Record
-            your check-in and check-out on the Attendance page.
-          </p>
+          <div className="panel-heading">
+            <div>
+              <h2>My Class Schedule</h2>
+              <p>
+                The class assigned to you. Sessions are ordered by date and start time (Malaysia time).
+                Please record your check-in and check-out on the Attendance page.
+              </p>
+            </div>
+          </div>
           {table(
             ["Class", "Date", "Time", "Room", "Status", "My attendance"],
             trainerClasses.map((c: any) => [

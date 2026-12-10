@@ -207,7 +207,9 @@ begin
  end if;
  if action='save_class' then
   result:=public.gym_action_v5(action,payload);
-  update public.class_schedules set description=coalesce(payload->>'description','') where id=(result->>'id')::uuid;
+  update public."ClassSchedule"
+  set "classNameSnapshot"=trim(payload->>'name'),description=coalesce(payload->>'description','')
+  where "scheduleID"=(result->>'id')::uuid;
   return result;
  end if;
  return public.gym_action_v5(action,payload);
@@ -790,6 +792,13 @@ CREATE OR REPLACE FUNCTION public.gym_action(action text, payload jsonb DEFAULT 
 AS $function$
 declare result jsonb; path text;
 begin
+ if action='save_class' then
+  result:=public.gym_action_v16(action,payload);
+  update public."ClassSchedule"
+  set "classNameSnapshot"=trim(payload->>'name'),description=coalesce(payload->>'description','')
+  where "scheduleID"=(result->>'id')::uuid;
+  return result;
+ end if;
  if action<>'save_class_type' then return public.gym_action_v16(action,payload);end if;
  if auth.uid() is null or not public.is_staff() then raise exception 'Staff access required';end if;
  if payload->>'category' is null or payload->>'category' not in ('Strength','Yoga','HIIT','Other') then raise exception 'Select a valid class category';end if;

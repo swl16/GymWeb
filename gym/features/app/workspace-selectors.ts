@@ -4,6 +4,7 @@ import { klNow } from "@/lib/validation.mjs";
 import {
   Activity,
   CalendarDays,
+  ClipboardCheck,
   CreditCard,
   Dumbbell,
   LayoutDashboard,
@@ -42,7 +43,13 @@ export function selectWorkspace(data: GymData, user: Profile | null) {
       data.membership_plans.find((p: any) => p.id === activeSub.plan_id),
     upcoming = data
       ? data.class_schedules
-          .filter((c: any) => c.status === 'Active' && new Date(c.starts_at) > new Date())
+          .filter(
+            (c: any) =>
+              c.status === 'Active' &&
+              new Date(c.starts_at) > new Date() &&
+              new Date(c.starts_at) <=
+                new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          )
           .sort((a: any, b: any) => +new Date(a.starts_at) - +new Date(b.starts_at))
       : [],
     latest = logs.at(-1),
@@ -65,7 +72,7 @@ export function selectWorkspace(data: GymData, user: Profile | null) {
     ? [
         ["overview", "My overview", LayoutDashboard],
         ["classes", "My schedule", CalendarDays],
-        ["attendance", "Attendance", CalendarDays],
+        ["attendance", "Attendance", ClipboardCheck],
       ]
     : staff
       ? [
@@ -73,7 +80,7 @@ export function selectWorkspace(data: GymData, user: Profile | null) {
           ["plans", "Membership plans", ShieldCheck],
           ["classes", "Class schedules", CalendarDays],
           ["bookings", "Bookings", Users],
-          ["attendance", "Attendance", CalendarDays],
+          ["attendance", "Attendance", ClipboardCheck],
           ["payments", "Payments", CreditCard],
           ["reports", "Reports", TrendingUp],
           ["members", "Members", User],
@@ -84,7 +91,7 @@ export function selectWorkspace(data: GymData, user: Profile | null) {
           ['memberships', 'My membership', ShieldCheck],
           ['classes', 'Explore classes', Dumbbell],
           ['bookings', 'My bookings', CalendarDays],
-          ['attendance', 'Attendance', Users],
+          ['attendance', 'Attendance', ClipboardCheck],
           ['progress', 'Fitness tracker', Activity],
           ['payments', 'Payments', CreditCard],
         ];
