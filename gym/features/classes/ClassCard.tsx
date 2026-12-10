@@ -75,13 +75,15 @@ export default function ClassCard({ schedule: c }: { schedule: any }) {
             className={b?.status === 'Booked' ? 'text-button muted' : 'text-button'}
             onClick={(event) => {
               event.stopPropagation();
-              b
-                ? open("purchase-review", {
-                    payment_type: "Class",
-                    target_id: b.id,
-                  })
-                : purchase("book", { schedule_id: c.id })
-            }
+              if (b) {
+                open("purchase-review", {
+                  payment_type: "Class",
+                  target_id: b.id,
+                });
+              } else {
+                purchase("book", { schedule_id: c.id });
+              }
+            }}
           >
             {b?.status === "Booked"
               ? "Booked"

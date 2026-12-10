@@ -33,7 +33,6 @@ export interface Subscription {
   status: string;
 }
 export interface ClassType {
-  category?: string;
   image_path?: string | null;
   id: string;
   name: string;
