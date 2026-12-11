@@ -16,6 +16,14 @@ export default function ClassCard({ schedule: c }: { schedule: any }) {
       (b: any) =>
         b.schedule_id === c.id && ["Booked", "Pending"].includes(b.status),
     ),
+    cashPending = b
+      ? data.payments.some(
+          (payment: any) =>
+            payment.booking_id === b.id &&
+            payment.status === 'Pending' &&
+            payment.method === 'Cash',
+        )
+      : false,
     filled = Number(
       data.class_availability?.find((a: any) => a.schedule_id === c.id)
         ?.reserved ??
@@ -71,7 +79,12 @@ export default function ClassCard({ schedule: c }: { schedule: any }) {
             {Math.max(0, c.capacity - filled)} spots left
           </span>
           <Button
-            disabled={busy || b?.status === 'Booked' || (!b && filled >= c.capacity)}
+            disabled={
+              busy ||
+              b?.status === 'Booked' ||
+              cashPending ||
+              (!b && filled >= c.capacity)
+            }
             className={b?.status === 'Booked' ? 'text-button muted' : 'text-button'}
             onClick={(event) => {
               event.stopPropagation();
@@ -87,8 +100,10 @@ export default function ClassCard({ schedule: c }: { schedule: any }) {
           >
             {b?.status === "Booked"
               ? "Booked"
-              : b
-                ? "Book class"
+              : cashPending
+                ? "Awaiting verification"
+                : b
+                  ? "Complete payment"
                 : filled >= c.capacity
                   ? "Full"
                   : "Book class"}

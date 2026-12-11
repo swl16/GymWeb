@@ -27,6 +27,21 @@ export default function TrainerSessionActions({
     now < Date.parse(schedule.ends_at);
   const canOut =
     Boolean(visit && !visit.check_out) && now >= Date.parse(schedule.ends_at);
+  const actionHelp = visit?.check_out
+    ? "Attendance completed."
+    : visit
+      ? now < Date.parse(schedule.ends_at)
+        ? `Check-out opens at ${time(schedule.ends_at)}.`
+        : "Check-out is available now."
+      : now < Date.parse(schedule.starts_at) - 1800000
+        ? `Check-in opens at ${time(
+            new Date(
+              Date.parse(schedule.starts_at) - 1800000,
+            ).toISOString(),
+          )}.`
+        : now >= Date.parse(schedule.ends_at)
+          ? "The attendance window has closed."
+          : "Check-in is available now.";
   return (
     <div>
       <Badge
@@ -72,6 +87,7 @@ export default function TrainerSessionActions({
           Check out
         </Button>
       </div>
+      <small className="attendance-help">{actionHelp}</small>
     </div>
   );
 }

@@ -11,6 +11,14 @@ export default function BookingDetails({ bookingId }: { bookingId: string }) {
   const booking = data.class_bookings.find((b) => b.id === bookingId),
     schedule = data.class_schedules.find((c) => c.id === booking?.schedule_id);
   const confirmed = booking?.status === 'Booked' && booking.user_id === user?.id;
+  const cashPending = booking
+    ? data.payments.some(
+        (payment) =>
+          payment.booking_id === booking.id &&
+          payment.status === 'Pending' &&
+          payment.method === 'Cash',
+      )
+    : false;
   if (!booking || !schedule)
     return (
       <>
@@ -65,6 +73,11 @@ export default function BookingDetails({ bookingId }: { bookingId: string }) {
       </dl>
       {confirmed ? (
         <BookingQrPass bookingId={bookingId} />
+      ) : cashPending ? (
+        <div className="notice">
+          Your cash payment is awaiting front desk verification. Payment is no
+          longer required from this page.
+        </div>
       ) : booking.status === 'Pending' ? (
         <div className="notice">
           Complete payment to receive your attendance QR code.

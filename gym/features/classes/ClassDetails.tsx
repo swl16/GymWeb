@@ -34,6 +34,14 @@ export default function ClassDetails() {
       item.schedule_id === schedule.id &&
       ['Booked', 'Pending'].includes(item.status),
   );
+  const cashPending = booking
+    ? data.payments.some(
+        (payment) =>
+          payment.booking_id === booking.id &&
+          payment.status === 'Pending' &&
+          payment.method === 'Cash',
+      )
+    : false;
   const reserved = Number(
     data.class_availability?.find(
       (item) => item.schedule_id === schedule.id,
@@ -106,6 +114,7 @@ export default function ClassDetails() {
           disabled={
             busy ||
             booking?.status === 'Booked' ||
+            cashPending ||
             (!booking && reserved >= schedule.capacity)
           }
           onClick={() =>
@@ -119,8 +128,10 @@ export default function ClassDetails() {
         >
           {booking?.status === 'Booked'
             ? 'Booked'
+            : cashPending
+              ? 'Awaiting verification'
             : booking
-              ? 'Review booking'
+              ? 'Complete payment'
               : reserved >= schedule.capacity
                 ? 'Class full'
                 : 'Book class'}

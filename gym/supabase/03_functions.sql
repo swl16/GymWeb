@@ -507,7 +507,6 @@ begin
  elsif action='book' then
   select * into c from class_schedules where id=(payload->>'schedule_id')::uuid for update;
   if not found or c.status<>'Active' or c.starts_at<=now() then raise exception 'Class unavailable';end if;
-  if c.starts_at>now()+interval '7 days' then raise exception 'Classes can only be booked within the next 7 days';end if;
   select count(*) into count_booked from class_bookings where schedule_id=c.id and status in ('Pending','Booked');
   if count_booked>=c.capacity then raise exception 'This class is full';end if;
   if exists(select 1 from class_bookings where schedule_id=c.id and user_id=uid and status in ('Pending','Booked')) then raise exception 'You already booked this class';end if;

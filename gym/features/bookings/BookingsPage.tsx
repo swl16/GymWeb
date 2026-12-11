@@ -54,6 +54,16 @@ export default function BookingsPage() {
             })
             .map((b: any) => {
               const c = data.class_schedules.find((c: any) => c.id === b.schedule_id);
+              const cashPending = data.payments.some(
+                (payment: any) =>
+                  payment.booking_id === b.id &&
+                  payment.status === 'Pending' &&
+                  payment.method === 'Cash',
+              );
+              const canCancel =
+                Boolean(c?.starts_at) &&
+                new Date(c!.starts_at).getTime() >=
+                  Date.now() + 24 * 60 * 60 * 1000;
               return ops
                 ? [
                     nameOf(b.user_id),
@@ -88,7 +98,7 @@ export default function BookingsPage() {
                     <Badge status={b.status} />,
                     ['Booked', 'Pending'].includes(b.status) ? (
                       <div className="actions">
-                        {b.status === 'Pending' && (
+                        {b.status === 'Pending' && !cashPending && (
                           <Button
                             variant="text"
                             onClick={() =>
@@ -101,8 +111,24 @@ export default function BookingsPage() {
                             Continue to payment
                           </Button>
                         )}
+                        {b.status === 'Pending' && !cashPending && (
+                          <span className="booking-action-divider" aria-hidden="true">
+                            /
+                          </span>
+                        )}
+                        {cashPending && (
+                          <span className="booking-awaiting">
+                            Awaiting front desk verification
+                          </span>
+                        )}
                         <Button
                           className="danger-link"
+                          disabled={!canCancel}
+                          title={
+                            canCancel
+                              ? 'Cancel this booking'
+                              : 'Cancellation closes 24 hours before the session.'
+                          }
                           onClick={() =>
                             confirm(
                               'cancel_booking',
