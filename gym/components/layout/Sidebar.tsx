@@ -52,7 +52,6 @@ export default function Sidebar() {
           <b>PULSE Fitness</b>
           <small>Kuala Lumpur, MY</small>
         </div>
-        <ChevronDown size={14} />
       </div>
       <div className="nav-label">WORKSPACE</div>
       <nav>
