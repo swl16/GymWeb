@@ -23,7 +23,7 @@ export default function ClassTypeCard({ classType }: { classType: ClassType }) {
         <ClassPicture name={classType.name} imagePath={classType.image_path} />
       </div>
       <div className="class-type-card-body">
-        <span>{classType.category.toUpperCase()}</span>
+        <span>{(classType.category || 'Other').toUpperCase()}</span>
         <h3>{classType.name}</h3>
         <p>{classType.description || 'Explore upcoming sessions for this class.'}</p>
         <div className="class-type-card-meta">

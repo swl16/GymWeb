@@ -36,7 +36,12 @@ export default function ClassTypesPanel() {
               imagePath={c.image_path}
               className="class-type-thumbnail"
             />,
-            c.name,
+            <Button
+              variant="text"
+              onClick={() => open('class-type-details', { id: c.id })}
+            >
+              {c.name}
+            </Button>,
             c.category,
             money(c.fee),
             c.default_capacity,

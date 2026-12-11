@@ -185,16 +185,6 @@ export async function POST(request: Request) {
       payload: payload || {},
     });
     if (error) throw error;
-    if (action === "save_class") {
-      const updated = await client(undefined, true)
-        .from("ClassSchedule")
-        .update({
-          classNameSnapshot: String(payload?.name || "").trim(),
-          description: String(payload?.description || ""),
-        })
-        .eq("scheduleID", data?.id);
-      if (updated.error) throw updated.error;
-    }
     return Response.json({ data, message: "Saved successfully." });
   } catch (e) {
     return failure(e);

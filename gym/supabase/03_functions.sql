@@ -493,6 +493,7 @@ begin
    insert into class_schedules(class_id,name,starts_at,ends_at,trainer,trainer_id,room,fee,capacity,status) values((payload->>'class_id')::uuid,trim(payload->>'name'),start_ts,end_ts,trim(payload->>'trainer'),nullif(payload->>'trainer_id','')::uuid,trim(payload->>'room'),(payload->>'fee')::numeric,(payload->>'capacity')::int,payload->>'status') returning id into rid;
   else
    rid:=(payload->>'id')::uuid;select * into c from class_schedules where id=rid for update;
+   if c.id is null then raise exception 'Class schedule not found';end if;
    select count(*) into count_booked from class_bookings where schedule_id=rid and status in ('Pending','Booked');
    if (payload->>'capacity')::int<count_booked then raise exception 'Capacity cannot be lower than reserved slots';end if;
    update class_schedules set class_id=(payload->>'class_id')::uuid,name=trim(payload->>'name'),starts_at=start_ts,ends_at=end_ts,trainer=trim(payload->>'trainer'),trainer_id=nullif(payload->>'trainer_id','')::uuid,room=trim(payload->>'room'),fee=(payload->>'fee')::numeric,capacity=(payload->>'capacity')::int,status=payload->>'status' where id=rid;
@@ -779,6 +780,14 @@ begin
   if w is not null and not(w>30 and w<300) then raise exception 'Weight must be greater than 30 and less than 300 kg';end if;
   if h is not null and not(h>1.30 and h<2.50) then raise exception 'Height must be greater than 1.30 and less than 2.50 meters';end if;
  end if;
+ if action='save_class' then
+  if nullif(payload->>'id','') is not null and not exists(select 1 from public.class_schedules where id=(payload->>'id')::uuid) then raise exception 'Class schedule not found';end if;
+  result:=public.gym_action_v11(action,payload);
+  update public."ClassSchedule"
+  set "classNameSnapshot"=trim(payload->>'name'),description=coalesce(payload->>'description','')
+  where "scheduleID"=(result->>'id')::uuid;
+  return result;
+ end if;
  return public.gym_action_v11(action,payload);
 end $function$
 ;
@@ -792,16 +801,9 @@ CREATE OR REPLACE FUNCTION public.gym_action(action text, payload jsonb DEFAULT 
 AS $function$
 declare result jsonb; path text;
 begin
- if action='save_class' then
-  result:=public.gym_action_v16(action,payload);
-  update public."ClassSchedule"
-  set "classNameSnapshot"=trim(payload->>'name'),description=coalesce(payload->>'description','')
-  where "scheduleID"=(result->>'id')::uuid;
-  return result;
- end if;
  if action<>'save_class_type' then return public.gym_action_v16(action,payload);end if;
  if auth.uid() is null or not public.is_staff() then raise exception 'Staff access required';end if;
- if payload->>'category' is null or payload->>'category' not in ('Strength','Yoga','HIIT','Other') then raise exception 'Select a valid class category';end if;
+ if payload->>'category' is null or payload->>'category' not in ('Strength','Yoga','HIIT','Cardio','Dance','Mobility','Other') then raise exception 'Select a valid class category';end if;
  if payload ? 'image_path' then
   path:=nullif(payload->>'image_path','');
   if path is not null then

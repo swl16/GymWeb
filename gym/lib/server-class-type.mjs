@@ -90,9 +90,13 @@ export async function saveClassTypePicture(db, user, form) {
       const cleanup = await db.storage.from(CLASS_PICTURE_BUCKET).remove([uploaded]);
       if (cleanup.error) console.warn('Failed class picture upload cleanup deferred.');
     }
-    return {
-      status: 400,
-      body: { error: error?.message || 'Unable to save this class type.' },
-    };
+    const text = String(error?.message || '');
+    let message = text || 'Unable to save this class type.';
+    if (error?.code === '23505' || text.includes('unique_live_class_type')) {
+      message = 'Class name already exists. Please use a different name.';
+    } else if (error?.code === '23514' || text.includes('ClassType_category_check')) {
+      message = 'Invalid category selected. Please choose a valid category.';
+    }
+    return { status: 400, body: { error: message } };
   }
 }
