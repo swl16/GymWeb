@@ -40,11 +40,22 @@ export function validateRegistration(
   const e = {};
   if (!/^[A-Za-z0-9]{3,11}$/.test(p.username || ''))
     e.username = 'Use 3–11 letters or numbers only.';
+
   const credentialError = passwordError(p.password);
   if (credentialError) e.password = credentialError;
-  if (!(p.name || '').trim() || p.name.length > 100)
-    e.name = 'Enter your name (up to 100 characters).';
+
+  const name =
+  typeof p.name === 'string' ? p.name.trim().normalize('NFC') : '';
+
+  if (!name)
+    e.name = 'Enter your full name.';
+  else if (name.length > 100)
+    e.name = 'Full name must be 100 characters or fewer.';
+  else if (!/^\p{L}[\p{L}\p{M}]*(?: +\p{L}[\p{L}\p{M}]*)*$/u.test(name))
+    e.name = 'Invalid full name. Use letters and spaces only.';
+
   if (!['M', 'F'].includes(p.gender)) e.gender = 'Select M or F.';
+  
   const age = ageFromDob(p.date_of_birth, today);
   if (age === null || age < 1 || age > 120)
     e.date_of_birth = 'Enter a valid date of birth (age up to 120).';

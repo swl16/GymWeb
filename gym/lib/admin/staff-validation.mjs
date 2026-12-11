@@ -4,9 +4,7 @@ import {
 } from "../domain/trainer-validation.mjs";
 /** Staff shares the ERD contact fields and credential rules with Trainer. */
 export function validateStaffCreation(input) {
-  const errors = validateTrainerCreation(input);
-  if (errors.name) errors.name = "Enter the staff name (up to 100 characters).";
-  return errors;
+  return validateTrainerCreation(input);
 }
 /** Allowlist fields; request-supplied roles/admin flags are deliberately excluded. */
 export function staffAuthAttributes(input) {
@@ -26,7 +24,5 @@ export function staffAuthAttributes(input) {
 
 /** Editing contact information never resets a staff password or changes their role. */
 export function validateStaffUpdate(input) {
-  const errors = validateTrainer(input);
-  if (errors.name) errors.name = "Enter the staff name (up to 100 characters).";
-  return errors;
+  return validateTrainer(input);
 }

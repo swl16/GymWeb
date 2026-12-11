@@ -5,9 +5,19 @@ export function validateTrainer(p) {
   const errors = {};
   if (typeof p.username !== 'string' || !/^[A-Za-z0-9]{3,11}$/.test(p.username))
     errors.username = 'Use 3–11 letters or numbers.';
-  if (typeof p.name !== 'string' || !p.name.trim() || p.name.length > 100)
-    errors.name = 'Enter the trainer name (up to 100 characters).';
+
+  const name =
+    typeof p.name === 'string' ? p.name.trim().normalize('NFC') : '';
+
+  if (!name)
+    errors.name = 'Enter your full name.';
+  else if (name.length > 100)
+    errors.name = 'Full name must be 100 characters or fewer.';
+  else if (!/^\p{L}[\p{L}\p{M}]*(?: +\p{L}[\p{L}\p{M}]*)*$/u.test(name))
+    errors.name = 'Invalid full name. Use letters and spaces only.';
+
   if (!['M', 'F'].includes(p.gender)) errors.gender = 'Select M or F.';
+  
   if (typeof p.phone !== 'string' || !/^01\d{8,9}$/.test(p.phone))
     errors.phone = 'Enter a 10–11 digit Malaysian phone number starting with 01.';
   if (
