@@ -16,6 +16,7 @@ export interface Profile {
   account_status?: "Active" | "Suspended";
 }
 export interface MembershipPlan {
+  buyer_count?: number;
   id: string;
   name: string;
   duration_months: number;
@@ -33,10 +34,10 @@ export interface Subscription {
   status: string;
 }
 export interface ClassType {
+  category?: string;
   image_path?: string | null;
   id: string;
   name: string;
-  category: string;
   fee: number;
   description: string;
   default_capacity: number;
@@ -47,7 +48,6 @@ export interface ClassSchedule {
   class_id?: string;
   id: string;
   name: string;
-  description?: string;
   starts_at: string;
   ends_at: string;
   trainer: string;

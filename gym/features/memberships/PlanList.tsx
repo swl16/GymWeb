@@ -1,5 +1,7 @@
 'use client';
 import { planBenefits } from '@/lib/domain/benefits.mjs';
+import { mostPopularPlanIds } from '@/lib/domain/plan-popularity.mjs';
+import { membershipPlanInUse, PLAN_IN_USE } from '@/lib/domain/membership-plan-validation.mjs';
 import Button from '@/components/ui/Button';
 import { useGym } from '@/features/app/GymProvider';
 import { money } from '@/lib/validation.mjs';
@@ -8,15 +10,16 @@ import { ArrowRight, CheckCircle2, Pencil } from 'lucide-react';
 /** MEMBERSHIP CARD UI: editable plans and purchase actions. */
 export default function PlanList() {
   const { data, busy, month, filter, open, purchase, confirm, staff, plan } = useGym();
+  const popularIds = mostPopularPlanIds(data.membership_plans);
   return (
     <>
       <div className="plans">
         {data.membership_plans
           .filter((p: any) => !p.archived)
-          .map((p: any, i: number) => (
-            <article className={'plan ' + (i === 1 ? 'featured' : '')} key={p.id}>
+          .map((p: any) => (
+            <article className={'plan ' + (popularIds.has(p.id) ? 'featured' : '')} key={p.id}>
               <div className="eyebrow">
-                {i === 1 ? 'MOST POPULAR' : 'FIND YOUR RHYTHM'}
+                {popularIds.has(p.id) ? 'MOST POPULAR' : 'FIND YOUR RHYTHM'}
               </div>
               <h2>{p.name}</h2>
               <div className="plan-price">
@@ -49,21 +52,26 @@ export default function PlanList() {
                   </Button>
                   <Button
                     className="danger-link"
+                    disabled={busy || membershipPlanInUse(p.id, data.user_subscriptions)}
+                    title={membershipPlanInUse(p.id, data.user_subscriptions) ? PLAN_IN_USE : 'Delete this unused plan'}
                     onClick={() =>
                       confirm(
                         'delete_plan',
                         { id: p.id },
                         'Delete this plan?',
-                        'The plan will be removed from sale. Existing subscription history will be kept.',
+                        'This unused plan will be removed from sale. Plans with subscriptions cannot be deleted.',
                       )
                     }
                   >
                     Delete
                   </Button>
+                  {membershipPlanInUse(p.id, data.user_subscriptions) && (
+                    <small>{PLAN_IN_USE}</small>
+                  )}
                 </div>
               ) : (
                 <Button
-                  className={i === 1 ? 'primary' : 'secondary'}
+                  className={popularIds.has(p.id) ? 'primary' : 'secondary'}
                   onClick={() => purchase('subscribe', { plan_id: p.id })}
                   disabled={busy}
                 >

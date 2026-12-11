@@ -1,4 +1,5 @@
 import { MINIMUM_REGISTRATION_AGE } from "@/lib/domain/registration-age.mjs";
+import { validateMembershipPlan } from "@/lib/domain/membership-plan-validation.mjs";
 import {
   validateStaffCreation,
   validateStaffUpdate,
@@ -30,7 +31,6 @@ interface FormSubmitDependencies {
   setValues: (values: Record<string, any>) => void;
   setErrors: (errors: Record<string, string>) => void;
   setBusy: (busy: boolean) => void;
-  setDirtyForm: (dirty: boolean) => void;
   setSession: (session: any) => void;
   setModal: (modal: any) => void;
   completeSignIn: () => void;
@@ -58,7 +58,6 @@ export function createSubmitHandler(dependencies: FormSubmitDependencies) {
     setErrors,
     setValues,
     setBusy,
-    setDirtyForm,
     setSession,
     setModal,
     completeSignIn,
@@ -205,6 +204,13 @@ export function createSubmitHandler(dependencies: FormSubmitDependencies) {
       });
       return;
     }
+    if (type === "plan") {
+      const check = validateMembershipPlan(p, data.membership_plans);
+      if (Object.keys(check).length) {
+        setErrors(check);
+        return;
+      }
+    }
     if (type === "class" || type === "fitness") {
       const check =
         type === "class" ? validateSchedule(p, data) : validateFitness(p);
@@ -229,7 +235,7 @@ export function createSubmitHandler(dependencies: FormSubmitDependencies) {
       );
       return;
     }
-    const saved = await act(
+    await act(
       (
         {
           plan: "save_plan",
@@ -242,6 +248,5 @@ export function createSubmitHandler(dependencies: FormSubmitDependencies) {
       p,
       type === "profile" ? "Profile updated." : "Saved successfully.",
     );
-    if (saved) setDirtyForm(false);
   };
 }

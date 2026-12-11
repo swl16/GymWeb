@@ -1,4 +1,5 @@
 import { isGymAdmin } from "@/lib/admin/access.mjs";
+import { DUPLICATE_PLAN_NAME, validateMembershipPlan } from "@/lib/domain/membership-plan-validation.mjs";
 import { validateWeeklyTarget } from "@/lib/domain/fitness.mjs";
 import { validateMeasurements } from "@/lib/validation.mjs";
 import {
@@ -38,6 +39,17 @@ export async function GET(request: Request) {
       if (r.error) throw r.error;
       out[tables[i]] = r.data;
     });
+    const popularity = await db.rpc("membership_plan_popularity");
+    if (popularity.error) throw popularity.error;
+    const buyers = new Map<string, number>(
+      (popularity.data || []).map((row: { plan_id: string; buyer_count: number }) =>
+        [row.plan_id, Number(row.buyer_count)] as [string, number],
+      ),
+    );
+    out.membership_plans = out.membership_plans.map((plan: any) => ({
+      ...plan,
+      buyer_count: buyers.get(plan.id) || 0,
+    }));
     const availability = await db.rpc("class_availability");
     if (availability.error) throw availability.error;
     out.class_availability = availability.data;
@@ -57,6 +69,15 @@ export async function POST(request: Request) {
   try {
     const { db, user, profile } = await authenticated(request);
     const { action, payload } = await request.json();
+    if (action === "save_plan") {
+      if (profile.role !== "staff")
+        return Response.json({ error: "Staff access required." }, { status: 403 });
+      const plans = await db.from("membership_plans").select("id,name");
+      if (plans.error) throw plans.error;
+      const errors = validateMembershipPlan(payload || {}, plans.data || []);
+      if (Object.keys(errors).length)
+        return Response.json({ error: "Check the plan name.", errors }, { status: 400 });
+    }
     if (action === "trainer_attendance") {
       if (profile.role !== "trainer")
         return Response.json(
@@ -184,7 +205,14 @@ export async function POST(request: Request) {
       action,
       payload: payload || {},
     });
-    if (error) throw error;
+    if (error) {
+      if (action === "save_plan" && error.code === "23505")
+        return Response.json(
+          { error: DUPLICATE_PLAN_NAME, errors: { name: DUPLICATE_PLAN_NAME } },
+          { status: 409 },
+        );
+      throw error;
+    }
     return Response.json({ data, message: "Saved successfully." });
   } catch (e) {
     return failure(e);
