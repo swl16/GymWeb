@@ -56,10 +56,10 @@ export default function PlanList() {
                     title={membershipPlanInUse(p.id, data.user_subscriptions) ? PLAN_IN_USE : 'Delete this unused plan'}
                     onClick={() =>
                       confirm(
-                        'delete_plan',
-                        { id: p.id },
-                        'Delete this plan?',
-                        'This unused plan will be removed from sale. Plans with subscriptions cannot be deleted.',
+                      'delete_plan',
+                      { id: p.id },
+                      'Delete this plan?',
+                      'This unused plan will be permanently deleted.',
                       )
                     }
                   >
