@@ -34,7 +34,7 @@ export interface Subscription {
   status: string;
 }
 export interface ClassType {
-  category?: string;
+  category: string;
   image_path?: string | null;
   id: string;
   name: string;
@@ -48,6 +48,7 @@ export interface ClassSchedule {
   class_id?: string;
   id: string;
   name: string;
+  description?: string;
   starts_at: string;
   ends_at: string;
   trainer: string;

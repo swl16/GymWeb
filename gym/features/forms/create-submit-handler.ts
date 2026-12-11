@@ -31,6 +31,7 @@ interface FormSubmitDependencies {
   setValues: (values: Record<string, any>) => void;
   setErrors: (errors: Record<string, string>) => void;
   setBusy: (busy: boolean) => void;
+  setDirtyForm: (dirty: boolean) => void;
   setSession: (session: any) => void;
   setModal: (modal: any) => void;
   completeSignIn: () => void;
@@ -58,6 +59,7 @@ export function createSubmitHandler(dependencies: FormSubmitDependencies) {
     setErrors,
     setValues,
     setBusy,
+    setDirtyForm,
     setSession,
     setModal,
     completeSignIn,
@@ -235,7 +237,7 @@ export function createSubmitHandler(dependencies: FormSubmitDependencies) {
       );
       return;
     }
-    await act(
+    const saved = await act(
       (
         {
           plan: "save_plan",
@@ -248,5 +250,6 @@ export function createSubmitHandler(dependencies: FormSubmitDependencies) {
       p,
       type === "profile" ? "Profile updated." : "Saved successfully.",
     );
+    if (saved) setDirtyForm(false);
   };
 }
