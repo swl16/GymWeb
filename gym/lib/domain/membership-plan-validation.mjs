@@ -1,7 +1,7 @@
 export const DUPLICATE_PLAN_NAME =
   'A membership plan with this name already exists. Please choose another name.';
 export const PLAN_IN_USE =
-  'This membership plan cannot be deleted because a member has subscribed to it.';
+  'This membership plan cannot be deleted because members has subscribed to it.';
 
 /** Match the database's case-insensitive, whitespace-normalized unique name. */
 export function normalizedPlanName(value) {
