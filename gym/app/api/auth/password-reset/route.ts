@@ -56,12 +56,17 @@ export async function POST(request: Request) {
         { error: 'Enter your 3–11 character username or a valid email address.' },
         { status: 400 },
       );
-    // Always return 200 — do not reveal whether an account exists.
+    let userId: string | null = null;
     try {
-      await resolveUserId(input.identifier ?? input.email);
+      userId = await resolveUserId(input.identifier ?? input.email);
     } catch {
-      /* intentionally ignored */
+      /* fall through */
     }
+    if (!userId)
+      return Response.json(
+        { error: 'No active account found for that username or email.' },
+        { status: 404 },
+      );
     return Response.json({ ok: true });
   }
 
